@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel del Barbero — Barbería Royal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Jost:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&family=Tilt+Neon&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=10">
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="pole-clip">
+        <rect x="8" y="5" width="8" height="14" rx="1.5"/>
+      </clipPath>
+    </defs>
+  </svg>
+
+  <!-- Encabezado y Navegación Principal -->
+  <header class="nav">
+    <div class="pole-bar" aria-hidden="true"></div>
+    <div class="container nav__inner">
+      <a href="index.html" class="logo" aria-label="Barbería Royal">
+        <span class="logo__mark" data-icon="scissors" aria-hidden="true"></span>
+        <span>Royal<small>PANEL BARBERO</small></span>
+      </a>
+      <button class="nav__toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks">
+        <span></span>
+      </button>
+      <nav class="nav__links" id="navLinks" aria-label="Navegación Barbero">
+        <span id="barberGreeting" class="user-greeting" style="display:none;">Hola, <strong id="barberNameText">Barbero</strong></span>
+        <button id="logoutBtn" class="btn btn--ghost btn--sm" style="display:none;">Cerrar Sesión</button>
+        <a href="index.html" class="nav__admin">← Vista Cliente</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Seccion 1: Pantalla / Formulario de Inicio de Sesion -->
+    <section id="loginSection" class="section login-container">
+      <div class="lwrap lwrap--barber">
+        <div class="lcard">
+          <span class="lcard__bump lcard__bump--r1" aria-hidden="true"></span>
+          <span class="lcard__bump lcard__bump--r2" aria-hidden="true"></span>
+          <span class="lcard__bump lcard__bump--l1" aria-hidden="true"></span>
+          <span class="lcard__bump lcard__bump--l2" aria-hidden="true"></span>
+
+          <div class="lcard__face">
+            <a class="lcard__back" href="index.html" aria-label="Volver al inicio">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            </a>
+
+            <!-- Ilustración: poste de barbero animado -->
+            <div class="lart" aria-hidden="true">
+              <span class="lart__dot lart__dot--a"></span><span class="lart__dot lart__dot--b"></span>
+              <span class="lart__dot lart__dot--c"></span><span class="lart__dot lart__dot--d"></span>
+              <svg class="lart__svg" viewBox="0 0 260 260">
+                <defs><clipPath id="lpClip"><rect x="95" y="58" width="70" height="136" rx="12"/></clipPath></defs>
+                <g class="lp-dashes">
+                  <path class="lp-dash" d="M44 196l24-24"/><path class="lp-dash d2" d="M62 214l34-34"/><path class="lp-dash d3" d="M28 176l14-14"/>
+                </g>
+                <g transform="rotate(-16 130 130)"><g class="lp-float">
+                  <g clip-path="url(#lpClip)"><g class="lp-stripes">
+                    <polygon fill="#E53935" points="95,-32 165,-60 165,-45 95,-17"/><polygon fill="#fff" points="95,-17 165,-45 165,-30 95,-2"/>
+                    <polygon fill="#1E88E5" points="95,-2 165,-30 165,-15 95,13"/><polygon fill="#fff" points="95,13 165,-15 165,0 95,28"/>
+                    <polygon fill="#E53935" points="95,28 165,0 165,15 95,43"/><polygon fill="#fff" points="95,43 165,15 165,30 95,58"/>
+                    <polygon fill="#1E88E5" points="95,58 165,30 165,45 95,73"/><polygon fill="#fff" points="95,73 165,45 165,60 95,88"/>
+                    <polygon fill="#E53935" points="95,88 165,60 165,75 95,103"/><polygon fill="#fff" points="95,103 165,75 165,90 95,118"/>
+                    <polygon fill="#1E88E5" points="95,118 165,90 165,105 95,133"/><polygon fill="#fff" points="95,133 165,105 165,120 95,148"/>
+                    <polygon fill="#E53935" points="95,148 165,120 165,135 95,163"/><polygon fill="#fff" points="95,163 165,135 165,150 95,178"/>
+                    <polygon fill="#1E88E5" points="95,178 165,150 165,165 95,193"/><polygon fill="#fff" points="95,193 165,165 165,180 95,208"/>
+                    <polygon fill="#E53935" points="95,208 165,180 165,195 95,223"/><polygon fill="#fff" points="95,223 165,195 165,210 95,238"/>
+                    <polygon fill="#1E88E5" points="95,238 165,210 165,225 95,253"/>
+                  </g></g>
+                  <rect x="103" y="66" width="8" height="120" rx="4" fill="#fff" opacity=".35"/>
+                  <rect class="lp-line" x="95" y="58" width="70" height="136" rx="12"/>
+                  <rect class="lp-line lp-cap" x="88" y="44" width="84" height="16" rx="6"/>
+                  <rect class="lp-line lp-cap" x="88" y="192" width="84" height="16" rx="6"/>
+                  <rect class="lp-line" x="104" y="208" width="52" height="8" rx="4" fill="#f0f0f3"/>
+                  <circle class="lp-line" cx="130" cy="32" r="11" fill="#fff"/>
+                </g></g>
+              </svg>
+            </div>
+
+            <form id="loginForm" class="lform" novalidate>
+              <h2 class="ltitle">Acceso barbero</h2>
+
+              <div class="field lfield" id="f-user">
+                <label class="sr-only" for="loginUser">Correo</label>
+                <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+                <input type="email" id="loginUser" name="username" placeholder="Correo" autocomplete="username" required>
+                <span class="field__error">Ingresa tu correo.</span>
+              </div>
+
+              <div class="field lfield" id="f-pass">
+                <label class="sr-only" for="loginPass">Contraseña</label>
+                <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <input type="password" id="loginPass" name="password" placeholder="Contraseña" autocomplete="current-password" required>
+                <span class="field__error">Ingresa tu contraseña.</span>
+              </div>
+
+              <button type="submit" class="lbtn">
+                <span>Iniciar sesión</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </form>
+          </div>
+
+          <!-- Accesos rápidos -->
+          <nav class="lcard__links" aria-label="Otros accesos">
+            <a class="lcircle lcircle--home" href="index.html" title="Inicio" aria-label="Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></a>
+            <a class="lcircle lcircle--barber" href="barbero.html" title="Barbero" aria-label="Acceso barbero" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.8"/><circle cx="6" cy="18" r="2.8"/><path d="M8.2 7.8L21 18.5M8.2 16.2L21 5.5"/></svg></a>
+            <a class="lcircle lcircle--admin" href="admin.html" title="Administrador" aria-label="Acceso administrador"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18L3 8l5 4 4-7 4 7 5-4-1 10z"/><path d="M4 21h16"/></svg></a>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seccion 2: Panel de Trabajo del Barbero (Oculto hasta autenticarse) -->
+    <section id="barberDashboard" class="section" style="display: none;">
+      <div class="admin-top">
+        <h1>Mi Agenda de Trabajo</h1>
+        <p>Consulta tus turnos asignados para la jornada y gestiona su progreso.</p>
+      </div>
+
+      <!-- Tarjetas de Métricas Rápidas -->
+      <section class="stats" aria-label="Métricas del Barbero">
+        <div class="stat">
+          <div class="service__icon stat__icon" data-icon="scissors" aria-hidden="true"></div>
+          <div>
+            <div class="stat__label">Citas para hoy</div>
+            <div class="stat__value" id="stat-today">0</div>
+          </div>
+        </div>
+        <div class="stat stat--active">
+          <div class="service__icon stat__icon" data-icon="pole" aria-hidden="true"></div>
+          <div>
+            <div class="stat__label">Pendientes</div>
+            <div class="stat__value" id="stat-pending">0</div>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="service__icon stat__icon" data-icon="crown" aria-hidden="true"></div>
+          <div>
+            <div class="stat__label">Completadas hoy</div>
+            <div class="stat__value" id="stat-completed">0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabla de Citas Asignadas -->
+      <div class="led-frame" id="ledFrame" style="margin-bottom:70px">
+        <div class="led-frame__stage" id="ledStage" aria-hidden="true"></div>
+        <div class="led-frame__ring led-frame__ring--a" aria-hidden="true"></div>
+        <div class="led-frame__ring led-frame__ring--b" aria-hidden="true"></div>
+        
+        <div class="led-frame__inner">
+          <div class="toolbar">
+            <div class="toolbar__left">
+            <div class="filters" role="group" aria-label="Filtrar citas por fecha">
+              <button class="chip is-active" data-filter="today" type="button">Hoy</button>
+              <button class="chip" data-filter="upcoming" type="button">Próximas</button>
+              <button class="chip" data-filter="all" type="button">Todas</button>
+            </div>
+            <button type="button" id="allFilterBtn" class="chip chip--filter" aria-expanded="false" aria-controls="allFilter" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>
+              Filtrar<span class="chip__dot" aria-hidden="true"></span>
+            </button>
+            </div>
+          </div>
+
+          <!-- Filtro del apartado "Todas": busca dentro de las secciones -->
+          <div class="all-filter" id="allFilter" hidden>
+            <input type="search" id="allSearch" placeholder="Buscar cliente o servicio" autocomplete="off" aria-label="Buscar">
+            <input type="date" id="allDate" aria-label="Filtrar por fecha">
+            <button type="button" id="allClear" class="btn btn--ghost btn--sm" hidden>Limpiar filtro</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Cliente</th>
+                  <th>Servicio</th>
+                  <th>Fecha</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="barberTbody">
+                <!-- Se llena dinámicamente desde la BD -->
+              </tbody>
+            </table>
+            <div class="empty" id="barberEmpty" hidden>
+              <strong>No hay citas asignadas</strong>
+              No tienes servicios agendados para este filtro.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vacaciones: el barbero las pide y el administrador las aprueba, rechaza o edita -->
+      <section id="vacSection" class="section" aria-labelledby="vacTitle" style="padding-top:0">
+        <div class="admin-top">
+          <h2 id="vacTitle">Mis vacaciones</h2>
+          <p>Pide los días que quieres descansar. El administrador aprobará o rechazará tu solicitud.</p>
+        </div>
+
+        <form id="vacForm" class="barber-form" novalidate>
+          <h4>Pedir vacaciones</h4>
+          <div class="fields-grid">
+            <div class="field" id="f-vac-inicio">
+              <label for="vacInicio">Desde</label>
+              <input type="date" id="vacInicio" required>
+              <span class="field__error">Elige una fecha desde hoy.</span>
+            </div>
+            <div class="field" id="f-vac-fin">
+              <label for="vacFin">Hasta</label>
+              <input type="date" id="vacFin" required>
+              <span class="field__error">Debe ser igual o posterior a la fecha de inicio (máximo 60 días).</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="vacMotivo">Motivo (opcional)</label>
+            <input type="text" id="vacMotivo" maxlength="120" placeholder="Ej. Viaje familiar" autocomplete="off">
+          </div>
+          <div class="form-actions">
+            <button type="submit" id="vacSave" class="btn btn--blue btn--sm">Enviar solicitud</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Fechas</th><th>Motivo</th><th>Estado</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="vacTbody"></tbody>
+          </table>
+          <div class="empty" id="vacEmpty" hidden>
+            <strong>Sin solicitudes</strong>
+            Aún no has pedido vacaciones.
+          </div>
+        </div>
+      </section>
+    </section>
+
+  </main>
+
+  <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/conexion.js?v=4"></script>
+  <script src="script/barbero.js?v=9"></script>
+</body>
+</html>
