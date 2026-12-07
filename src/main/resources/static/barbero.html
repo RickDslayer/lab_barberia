@@ -31,6 +31,7 @@
         <span></span>
       </button>
       <nav class="nav__links" id="navLinks" aria-label="Navegación Barbero">
+<button type="button" id="previewBack" class="btn btn--ghost btn--sm" hidden>Volver a la vista de acceso</button>
         <span id="barberGreeting" class="user-greeting" style="display:none;">Hola, <strong id="barberNameText">Barbero</strong></span>
         <button id="logoutBtn" class="btn btn--ghost btn--sm" style="display:none;">Cerrar Sesión</button>
         <a href="index.html" class="nav__admin">← Vista Cliente</a>
@@ -86,28 +87,30 @@
               </svg>
             </div>
 
-            <form id="loginForm" class="lform" novalidate>
+            <form id="loginForm" class="lform" method="post" novalidate>
               <h2 class="ltitle">Acceso barbero</h2>
 
               <div class="field lfield" id="f-user">
                 <label class="sr-only" for="loginUser">Correo</label>
                 <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-                <input type="email" id="loginUser" name="username" placeholder="Correo" autocomplete="username" required>
-                <span class="field__error">Ingresa tu correo.</span>
+                <input type="email" id="loginUser" name="username" placeholder="Correo" autocomplete="username">
+                <span class="field__error" aria-live="polite"></span>
               </div>
 
               <div class="field lfield" id="f-pass">
                 <label class="sr-only" for="loginPass">Contraseña</label>
                 <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-                <input type="password" id="loginPass" name="password" placeholder="Contraseña" autocomplete="current-password" required>
-                <span class="field__error">Ingresa tu contraseña.</span>
+                <input type="password" id="loginPass" name="password" placeholder="Contraseña" autocomplete="current-password">
+                <span class="field__error" aria-live="polite"></span>
               </div>
 
-              <button type="submit" class="lbtn">
+              <button type="submit" class="lbtn" disabled title="Pendiente de integración con Spring Boot">
                 <span>Iniciar sesión</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </form>
+<p class="hint">Autenticación pendiente. No ingreses credenciales reales.</p><button type="button" id="previewOpen" class="btn btn--ghost btn--sm preview-control">Ver diseño del panel (sin autenticación)</button>
+
           </div>
 
           <!-- Accesos rápidos -->
@@ -122,6 +125,7 @@
 
     <!-- Seccion 2: Panel de Trabajo del Barbero (Oculto hasta autenticarse) -->
     <section id="barberDashboard" class="section" style="display: none;">
+<p class="preview-note" role="note">Vista previa estática · Sin sesión, sin datos y sin operaciones reales.</p>
       <div class="admin-top">
         <h1>Mi Agenda de Trabajo</h1>
         <p>Consulta tus turnos asignados para la jornada y gestiona su progreso.</p>
@@ -133,21 +137,21 @@
           <div class="service__icon stat__icon" data-icon="scissors" aria-hidden="true"></div>
           <div>
             <div class="stat__label">Citas para hoy</div>
-            <div class="stat__value" id="stat-today">0</div>
+            <div class="stat__value" id="stat-today">—</div>
           </div>
         </div>
         <div class="stat stat--active">
           <div class="service__icon stat__icon" data-icon="pole" aria-hidden="true"></div>
           <div>
             <div class="stat__label">Pendientes</div>
-            <div class="stat__value" id="stat-pending">0</div>
+            <div class="stat__value" id="stat-pending">—</div>
           </div>
         </div>
         <div class="stat">
           <div class="service__icon stat__icon" data-icon="crown" aria-hidden="true"></div>
           <div>
             <div class="stat__label">Completadas hoy</div>
-            <div class="stat__value" id="stat-completed">0</div>
+            <div class="stat__value" id="stat-completed">—</div>
           </div>
         </div>
       </section>
@@ -196,10 +200,7 @@
                 <!-- Se llena dinámicamente desde la BD -->
               </tbody>
             </table>
-            <div class="empty" id="barberEmpty" hidden>
-              <strong>No hay citas asignadas</strong>
-              No tienes servicios agendados para este filtro.
-            </div>
+            <div class="empty" id="barberEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
           </div>
         </div>
       </div>
@@ -211,26 +212,26 @@
           <p>Pide los días que quieres descansar. El administrador aprobará o rechazará tu solicitud.</p>
         </div>
 
-        <form id="vacForm" class="barber-form" novalidate>
+        <form id="vacForm" class="barber-form" method="post" novalidate>
           <h4>Pedir vacaciones</h4>
           <div class="fields-grid">
             <div class="field" id="f-vac-inicio">
               <label for="vacInicio">Desde</label>
-              <input type="date" id="vacInicio" required>
-              <span class="field__error">Elige una fecha desde hoy.</span>
+              <input type="date" id="vacInicio">
+              <span class="field__error" aria-live="polite"></span>
             </div>
             <div class="field" id="f-vac-fin">
               <label for="vacFin">Hasta</label>
-              <input type="date" id="vacFin" required>
-              <span class="field__error">Debe ser igual o posterior a la fecha de inicio (máximo 60 días).</span>
+              <input type="date" id="vacFin">
+              <span class="field__error" aria-live="polite"></span>
             </div>
           </div>
           <div class="field">
             <label for="vacMotivo">Motivo (opcional)</label>
-            <input type="text" id="vacMotivo" maxlength="120" placeholder="Ej. Viaje familiar" autocomplete="off">
+            <input type="text" id="vacMotivo" placeholder="Ej. Viaje familiar" autocomplete="off">
           </div>
           <div class="form-actions">
-            <button type="submit" id="vacSave" class="btn btn--blue btn--sm">Enviar solicitud</button>
+            <button type="submit" id="vacSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Enviar solicitud</button>
           </div>
         </form>
 
@@ -241,10 +242,7 @@
             </thead>
             <tbody id="vacTbody"></tbody>
           </table>
-          <div class="empty" id="vacEmpty" hidden>
-            <strong>Sin solicitudes</strong>
-            Aún no has pedido vacaciones.
-          </div>
+          <div class="empty" id="vacEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
         </div>
       </section>
     </section>
@@ -254,8 +252,10 @@
   <div class="toast-wrap" id="toasts" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/conexion.js?v=4"></script>
-  <script src="script/barbero.js?v=9"></script>
+  
+<template id="appointmentRowTemplate"><tr><td data-label="Hora"></td><td data-label="Cliente"></td><td data-label="Servicio"></td><td data-label="Fecha"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Completar</button></div></td></tr></template>
+<template id="vacationRowTemplate"><tr><td data-label="Fechas"></td><td data-label="Motivo"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Retirar</button></div></td></tr></template>
+<script src="js/iconos.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>

@@ -31,9 +31,7 @@ const ICONOS = {
   chevR: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>'
 };
 
-/* Iconos que el admin puede asignar a un servicio, en el orden en que se muestran.
-   El "id" es lo que se guarda en servicios.icono. Para añadir uno: dibujarlo en ICONOS
-   y agregarlo aquí. */
+/* Opciones gráficas del selector de iconos. */
 const ICONOS_SERVICIO = [
   { id: 'scissors', nombre: 'Tijeras' },
   { id: 'comb',     nombre: 'Peine' },
@@ -53,10 +51,3 @@ const ICONOS_SERVICIO = [
   { id: 'cup',      nombre: 'Bebida' }
 ];
 
-const ICONO_SERVICIO_POR_DEFECTO = 'scissors';
-
-// SVG del icono de un servicio; si no tiene o ya no existe, las tijeras
-function iconoServicio(id) {
-  var ok = ICONOS_SERVICIO.some(function (i) { return i.id === id; });
-  return ICONOS[ok ? id : ICONO_SERVICIO_POR_DEFECTO];
-}

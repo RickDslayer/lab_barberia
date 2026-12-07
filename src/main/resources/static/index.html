@@ -77,13 +77,13 @@
           <div class="led-frame__ring led-frame__ring--a" aria-hidden="true"></div>
           <div class="led-frame__ring led-frame__ring--b" aria-hidden="true"></div>
           <div class="led-frame__inner" id="bookingMain">
-            <form id="bookingForm" class="booking__grid" novalidate>
+            <form id="bookingForm" class="booking__grid" method="post" novalidate>
               <!-- 1. Servicio -->
               <section class="panel panel--wide" aria-labelledby="t-serv">
                 <h3 class="panel__title" id="t-serv"><span class="step">1</span> Selecciona tus servicios</h3>
                 <p class="hint hint--left" id="servicesHint">Puedes elegir varios: el tiempo de la cita es la suma de todos.</p>
-                <div class="services" id="services" role="group" aria-label="Servicios" aria-describedby="servicesHint"></div>
-                <p class="field__error" id="err-service" style="display:none">Elige al menos un servicio para continuar.</p>
+                <div class="services" id="services" role="group" aria-label="Servicios" aria-describedby="servicesHint"><p class="hint">Catálogo pendiente de conexión.</p></div>
+                <p class="field__error" id="err-service" style="display:none" aria-live="polite"></p>
               </section>
 
               <!-- 2. Calendario -->
@@ -102,16 +102,16 @@
               <!-- 3. Horas -->
               <section class="panel" aria-labelledby="t-hora">
                 <h3 class="panel__title" id="t-hora"><span class="step">3</span> Horas disponibles</h3>
-                <div id="slots" class="slots" role="radiogroup" aria-label="Horas disponibles"></div>
+                <div id="slots" class="slots" role="radiogroup" aria-label="Horas disponibles"><p class="hint">Disponibilidad pendiente de conexión.</p></div>
                 <p class="hint" id="slotsHint">Primero selecciona un día en el calendario.</p>
               </section>
 
               <!-- 4. Barbero (solo los disponibles en la fecha y hora elegidas) -->
               <section class="panel panel--wide" aria-labelledby="t-barb">
                 <h3 class="panel__title" id="t-barb"><span class="step">4</span> Elige tu barbero</h3>
-                <div class="services" id="barbers" role="radiogroup" aria-label="Barberos disponibles"></div>
+                <div class="services" id="barbers" role="radiogroup" aria-label="Barberos disponibles"><p class="hint">Barberos pendientes de conexión.</p></div>
                 <p class="hint" id="barbersHint">Primero elige el día y la hora.</p>
-                <p class="field__error" id="err-barber" style="display:none">Elige un barbero para continuar.</p>
+                <p class="field__error" id="err-barber" style="display:none" aria-live="polite"></p>
               </section>
 
               <!-- 5. Datos -->
@@ -120,13 +120,13 @@
                 <div class="fields">
                   <div class="field" id="f-name">
                     <label for="name">Nombre completo</label>
-                    <input type="text" id="name" name="name" autocomplete="name" placeholder="Ej. Carlos Pérez" maxlength="80">
-                    <span class="field__error">Escribe tu nombre completo (nombre y apellido).</span>
+                    <input type="text" id="name" name="name" autocomplete="name" placeholder="Ej. Carlos Pérez">
+                    <span class="field__error" aria-live="polite"></span>
                   </div>
                   <div class="field" id="f-email">
                     <label for="email">Correo electrónico</label>
-                    <input type="email" id="email" name="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" maxlength="100">
-                    <span class="field__error">Escribe un correo válido, por ejemplo nombre@dominio.com.</span>
+                    <input type="email" id="email" name="email" autocomplete="email" placeholder="tucorreo@ejemplo.com">
+                    <span class="field__error" aria-live="polite"></span>
                   </div>
                   <div class="field">
                     <label for="datetime">Fecha y hora</label>
@@ -143,16 +143,17 @@
                 <div class="summary__row"><span>Barbero</span><strong id="sum-barber">—</strong></div>
                 <div class="summary__row"><span>Fecha</span><strong id="sum-date">—</strong></div>
                 <div class="summary__row"><span>Hora</span><strong id="sum-time">—</strong></div>
-                <div class="summary__total"><span>Total</span><span id="sum-total">$0</span></div>
-                <button type="submit" class="btn btn--red" id="submitBtn">Confirmar cita</button>
+                <div class="summary__total"><span>Total</span><span id="sum-total">—</span></div>
+                <button type="submit" class="btn btn--red" id="submitBtn" disabled title="Pendiente de integración con Spring Boot">Confirmar cita</button>
+<button type="button" id="previewTicket" class="btn btn--ghost btn--sm preview-control">Ver diseño del comprobante</button>
               </section>
             </form>
 
             <!-- Confirmación -->
-            <section class="confirm" id="confirmCard" aria-live="polite" tabindex="-1">
+            <section class="confirm" id="confirmCard" aria-live="polite" tabindex="-1"><p class="hint">Vista previa del comprobante; no se ha creado ninguna cita.</p>
               <span class="cane" aria-hidden="true"></span><span class="cane cane--in" aria-hidden="true"></span>
               <div class="confirm__check" data-icon="check" aria-hidden="true"></div>
-              <h3>¡Cita confirmada!</h3>
+              <h3>Comprobante (vista previa)</h3>
               <p>Te esperamos en la silla. Guarda el código de tu reserva.</p>
               <div class="ticket">
                 <div class="ticket__head"><span class="ticket__lbl">Código de reserva</span><strong class="ticket__code" id="c-id"></strong></div>
@@ -181,10 +182,12 @@
 
   <div class="toast-wrap" id="toasts" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/conexion.js?v=4"></script>
-  <script src="js/iconos.js?v=1"></script>
   <!-- Enlace al archivo de script externo -->
-  <script src="script/index.js?v=7"></script>
+  
+<template id="serviceCardTemplate"><button type="button" class="service" role="checkbox" aria-checked="false"><div class="service__icon" aria-hidden="true"></div><div class="service__name"></div><div class="service__meta"></div><span class="service__price"></span></button></template>
+<template id="barberCardTemplate"><button type="button" class="service" role="radio" aria-checked="false"><div class="service__icon" aria-hidden="true"></div><div class="service__name"></div><div class="service__meta">Barbero</div></button></template>
+<template id="slotTemplate"><button type="button" class="slot" role="radio" aria-checked="false"></button></template>
+<script src="js/iconos.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>

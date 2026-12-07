@@ -30,6 +30,7 @@
         <span></span>
       </button>
       <nav class="nav__links" id="navLinks" aria-label="Principal">
+<button type="button" id="previewBack" class="btn btn--ghost btn--sm" hidden>Volver a la vista de acceso</button>
         <span id="adminGreeting" class="user-greeting" style="display:none;">Admin Conectado</span>
         <button id="logoutBtn" class="btn btn--ghost btn--sm" style="display:none;">Cerrar Sesión</button>
         <a href="index.html" class="nav__admin">← Volver a la vista cliente</a>
@@ -87,28 +88,30 @@
               </svg>
             </div>
 
-            <form id="adminLoginForm" class="lform" novalidate>
+            <form id="adminLoginForm" class="lform" method="post" novalidate>
               <h2 class="ltitle">Acceso administrador</h2>
 
               <div class="field lfield" id="f-admin-user">
                 <label class="sr-only" for="adminUser">Correo</label>
                 <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-                <input type="email" id="adminUser" name="adminUser" placeholder="Correo" autocomplete="username" required>
-                <span class="field__error">Ingresa tu correo.</span>
+                <input type="email" id="adminUser" name="adminUser" placeholder="Correo" autocomplete="username">
+                <span class="field__error" aria-live="polite"></span>
               </div>
 
               <div class="field lfield" id="f-admin-pass">
                 <label class="sr-only" for="adminPass">Contraseña</label>
                 <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-                <input type="password" id="adminPass" name="adminPass" placeholder="Contraseña" autocomplete="current-password" required>
-                <span class="field__error">Ingresa tu contraseña.</span>
+                <input type="password" id="adminPass" name="adminPass" placeholder="Contraseña" autocomplete="current-password">
+                <span class="field__error" aria-live="polite"></span>
               </div>
 
-              <button type="submit" class="lbtn">
+              <button type="submit" class="lbtn" disabled title="Pendiente de integración con Spring Boot">
                 <span>Iniciar sesión</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </form>
+<p class="hint">Autenticación pendiente. No ingreses credenciales reales.</p><button type="button" id="previewOpen" class="btn btn--ghost btn--sm preview-control">Ver diseño del panel (sin autenticación)</button>
+
           </div>
 
           <!-- Accesos rápidos -->
@@ -123,6 +126,7 @@
 
     <!-- SECCIÓN 2: PANEL DE CONTROL GENERAL -->
     <div id="adminMainPanel" style="display: none;">
+<p class="preview-note" role="note">Vista previa estática · Sin sesión, sin datos y sin operaciones reales.</p>
       <div class="admin-top">
         <h1>Panel de control</h1>
         <p>Gestiona las citas agendadas conectadas directamente a la base de datos.</p>
@@ -136,9 +140,9 @@
           
           <!-- Métricas y Estadísticas -->
           <section class="stats" aria-label="Métricas" style="margin-top:0">
-            <div class="stat"><div class="service__icon stat__icon" data-icon="pole" aria-hidden="true"></div><div><div class="stat__label">Total de citas</div><div class="stat__value" id="m-total">0</div></div></div>
-            <div class="stat stat--active"><div class="service__icon stat__icon" data-icon="scissors" aria-hidden="true"></div><div><div class="stat__label">Citas activas</div><div class="stat__value" id="m-active">0</div></div></div>
-            <div class="stat stat--cancel"><div class="service__icon stat__icon" data-icon="razor" aria-hidden="true"></div><div><div class="stat__label">Citas canceladas</div><div class="stat__value" id="m-cancel">0</div></div></div>
+            <div class="stat"><div class="service__icon stat__icon" data-icon="pole" aria-hidden="true"></div><div><div class="stat__label">Total de citas</div><div class="stat__value" id="m-total">—</div></div></div>
+            <div class="stat stat--active"><div class="service__icon stat__icon" data-icon="scissors" aria-hidden="true"></div><div><div class="stat__label">Citas activas</div><div class="stat__value" id="m-active">—</div></div></div>
+            <div class="stat stat--cancel"><div class="service__icon stat__icon" data-icon="razor" aria-hidden="true"></div><div><div class="stat__label">Citas canceladas</div><div class="stat__value" id="m-cancel">—</div></div></div>
           </section>
 
           <!-- Listado de Citas, Filtros y Acciones -->
@@ -160,6 +164,7 @@
               <div class="admin-actions-group">
                 <button type="button" id="openServicesBtn" class="btn btn--ghost btn--sm">Gestionar servicios</button>
                 <button type="button" id="openBarbersBtn" class="btn btn--ghost btn--sm">Gestionar barberos</button>
+<button type="button" id="previewReschedule" class="btn btn--ghost btn--sm preview-control">Ver formulario de reagendamiento</button>
                 <a href="index.html#agendar" class="btn btn--blue btn--sm">Nueva cita</a>
               </div>
             </div>
@@ -178,10 +183,7 @@
                 </thead>
                 <tbody id="tbody"></tbody>
               </table>
-              <div class="empty" id="empty" hidden>
-                <strong>Aún no hay citas</strong>
-                Cuando un cliente reserve desde la vista cliente, aparecerá aquí.
-              </div>
+              <div class="empty" id="empty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
             </div>
           </section>
         </div>
@@ -200,17 +202,17 @@
         <div class="field" id="f-date">
           <label for="newDate">Nueva fecha</label>
           <input type="date" id="newDate">
-          <span class="field__error" id="dateErr">Elige una fecha futura de lunes a sábado.</span>
+          <span class="field__error" id="dateErr" aria-live="polite"></span>
         </div>
         <div class="field" id="f-time">
           <label for="newTime">Nueva hora</label>
           <select id="newTime"></select>
-          <span class="field__error">Elige una hora disponible.</span>
+          <span class="field__error" aria-live="polite"></span>
         </div>
       </div>
       <div class="modal__actions">
         <button type="button" class="btn btn--ghost" id="modalCancel">Cerrar</button>
-        <button type="button" class="btn btn--blue" id="modalSave">Guardar cambios</button>
+        <button type="button" class="btn btn--blue" id="modalSave" disabled title="Pendiente de backend">Guardar cambios</button>
       </div>
     </div>
   </div>
@@ -233,50 +235,51 @@
         </button>
       </div>
 
-      <form id="barberForm" class="barber-form barber-form--card" novalidate hidden>
+      <form id="barberForm" class="barber-form barber-form--card" hidden method="post" novalidate>
         <h4 id="barberFormTitle">Nuevo barbero</h4>
         <div class="fields-grid">
           <div class="field" id="f-barber-nombre">
             <label for="barberNombre">Nombre</label>
-            <input type="text" id="barberNombre" maxlength="60" placeholder="Ej. Carlos Pérez" autocomplete="off" required>
-            <span class="field__error">Escribe un nombre de 3 a 60 caracteres.</span>
+            <input type="text" id="barberNombre" placeholder="Ej. Carlos Pérez" autocomplete="off">
+            <span class="field__error" aria-live="polite"></span>
           </div>
           <div class="field" id="f-barber-tel">
             <label for="barberTelefono">Teléfono (opcional)</label>
-            <input type="tel" id="barberTelefono" maxlength="20" placeholder="Ej. +57 300 123 4567" autocomplete="off">
-            <span class="field__error">Usa solo números, espacios, + o - (7 a 20 caracteres).</span>
+            <input type="tel" id="barberTelefono" placeholder="Ej. +57 300 123 4567" autocomplete="off">
+            <span class="field__error" aria-live="polite"></span>
           </div>
         </div>
         <div class="horario-edit" id="f-barber-horario">
           <span class="field__label">Horario de atención (cualquier hora, de 0:00 a 24:00)</span>
           <div id="barberHorario"></div>
-          <span class="field__error">Marca al menos un día y revisa que la hora de salida sea posterior a la de entrada.</span>
+          <span class="field__error" aria-live="polite"></span>
         </div>
         <label class="check"><input type="checkbox" id="barberActivo" checked> <span>Activo (puede recibir citas)</span></label>
         <div class="form-actions">
           <button type="button" id="barberFormReset" class="btn btn--ghost btn--sm">Cancelar</button>
-          <button type="submit" id="barberFormSave" class="btn btn--blue btn--sm">Agregar barbero</button>
+          <button type="submit" id="barberFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar barbero</button>
         </div>
       </form>
 
-      <form id="accessForm" class="barber-form" novalidate hidden>
+      <button type="button" id="previewAccess" class="btn btn--ghost btn--sm preview-control">Ver formulario de acceso</button>
+<form id="accessForm" class="barber-form" hidden method="post" novalidate>
         <h4 id="accessTitle">Acceso al panel de barbero</h4>
         <p class="form-note" id="accessNote"></p>
         <div class="fields-grid">
           <div class="field" id="f-access-correo">
             <label for="accessCorreo">Correo</label>
-            <input type="email" id="accessCorreo" maxlength="100" placeholder="barbero@ejemplo.com" autocomplete="off">
-            <span class="field__error">Escribe un correo válido.</span>
+            <input type="email" id="accessCorreo" placeholder="barbero@ejemplo.com" autocomplete="off">
+            <span class="field__error" aria-live="polite"></span>
           </div>
           <div class="field" id="f-access-pass">
             <label for="accessPass">Contraseña</label>
-            <input type="password" id="accessPass" maxlength="72" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
-            <span class="field__error">La contraseña debe tener al menos 8 caracteres.</span>
+            <input type="password" id="accessPass" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+            <span class="field__error" aria-live="polite"></span>
           </div>
         </div>
         <div class="form-actions">
           <button type="button" id="accessCancel" class="btn btn--ghost btn--sm">Cancelar</button>
-          <button type="submit" id="accessSave" class="btn btn--blue btn--sm">Crear acceso</button>
+          <button type="submit" id="accessSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Crear acceso</button>
         </div>
       </form>
 
@@ -287,21 +290,18 @@
           </thead>
           <tbody id="barbersTbody"></tbody>
         </table>
-        <div class="empty" id="barbersEmpty" hidden>
-          <strong>Aún no hay barberos</strong>
-          Pulsa «Agregar barbero» para registrar el primero.
-        </div>
+        <div class="empty" id="barbersEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
       </div>
       </div>
 
       <div id="tab-vacaciones" role="tabpanel" hidden>
-        <form id="vacForm" class="barber-form" novalidate>
+        <form id="vacForm" class="barber-form" method="post" novalidate>
           <h4 id="vacFormTitle">Nuevas vacaciones</h4>
           <div class="fields-grid">
             <div class="field" id="f-vac-barbero">
               <label for="vacBarbero">Barbero</label>
               <select id="vacBarbero"></select>
-              <span class="field__error">Elige un barbero.</span>
+              <span class="field__error" aria-live="polite"></span>
             </div>
             <div class="field">
               <label for="vacEstado">Estado</label>
@@ -314,21 +314,21 @@
             <div class="field" id="f-vac-inicio">
               <label for="vacInicio">Desde</label>
               <input type="date" id="vacInicio">
-              <span class="field__error">Elige la fecha de inicio.</span>
+              <span class="field__error" aria-live="polite"></span>
             </div>
             <div class="field" id="f-vac-fin">
               <label for="vacFin">Hasta</label>
               <input type="date" id="vacFin">
-              <span class="field__error">Debe ser igual o posterior a la fecha de inicio.</span>
+              <span class="field__error" aria-live="polite"></span>
             </div>
           </div>
           <div class="field">
             <label for="vacMotivo">Motivo (opcional)</label>
-            <input type="text" id="vacMotivo" maxlength="120" placeholder="Ej. Vacaciones de fin de año" autocomplete="off">
+            <input type="text" id="vacMotivo" placeholder="Ej. Vacaciones de fin de año" autocomplete="off">
           </div>
           <div class="form-actions">
             <button type="button" id="vacFormReset" class="btn btn--ghost btn--sm" hidden>Cancelar edición</button>
-            <button type="submit" id="vacFormSave" class="btn btn--blue btn--sm">Agregar vacaciones</button>
+            <button type="submit" id="vacFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar vacaciones</button>
           </div>
         </form>
 
@@ -339,10 +339,7 @@
             </thead>
             <tbody id="vacTbody"></tbody>
           </table>
-          <div class="empty" id="vacEmpty" hidden>
-            <strong>Sin vacaciones registradas</strong>
-            Los barberos piden sus vacaciones desde su panel. Las aprobadas impiden agendar citas con ese barbero en esas fechas.
-          </div>
+          <div class="empty" id="vacEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
         </div>
       </div>
 
@@ -364,39 +361,39 @@
         </button>
       </div>
 
-      <form id="serviceForm" class="barber-form barber-form--card" novalidate hidden>
+      <form id="serviceForm" class="barber-form barber-form--card" hidden method="post" novalidate>
         <h4 id="serviceFormTitle">Nuevo servicio</h4>
         <div class="fields-grid">
           <div class="field" id="f-serv-nombre">
             <label for="servNombre">Nombre</label>
-            <input type="text" id="servNombre" maxlength="60" placeholder="Ej. Corte clásico" autocomplete="off" required>
-            <span class="field__error" id="servNombreErr">Escribe un nombre de 3 a 60 caracteres.</span>
+            <input type="text" id="servNombre" placeholder="Ej. Corte clásico" autocomplete="off">
+            <span class="field__error" id="servNombreErr" aria-live="polite"></span>
           </div>
           <div class="field" id="f-serv-precio">
             <label for="servPrecio">Precio</label>
-            <input type="number" id="servPrecio" min="0" max="10000000" step="any" inputmode="decimal" placeholder="Ej. 25000" required>
-            <span class="field__error">Escribe un precio entre 0 y 10.000.000.</span>
+            <input type="number" id="servPrecio" inputmode="decimal" placeholder="Ej. 25000">
+            <span class="field__error" aria-live="polite"></span>
           </div>
           <div class="field" id="f-serv-duracion">
             <label for="servDuracion">Duración (minutos)</label>
-            <input type="number" id="servDuracion" min="5" max="240" step="5" inputmode="numeric" placeholder="Ej. 45" required>
-            <span class="field__error">Escribe una duración de 5 a 240 minutos.</span>
+            <input type="number" id="servDuracion" inputmode="numeric" placeholder="Ej. 45">
+            <span class="field__error" aria-live="polite"></span>
           </div>
           <div class="field" id="f-serv-desc">
             <label for="servDescripcion">Descripción (opcional)</label>
-            <input type="text" id="servDescripcion" maxlength="200" placeholder="Ej. Corte a tijera y máquina" autocomplete="off">
-            <span class="field__error">Máximo 200 caracteres.</span>
+            <input type="text" id="servDescripcion" placeholder="Ej. Corte a tijera y máquina" autocomplete="off">
+            <span class="field__error" aria-live="polite"></span>
           </div>
         </div>
         <fieldset class="icon-field" id="f-serv-icono">
           <legend class="field__label">Icono</legend>
           <div class="icon-picker" id="servIconos"></div>
-          <span class="field__error">Elige un icono.</span>
+          <span class="field__error" aria-live="polite"></span>
         </fieldset>
         <label class="check"><input type="checkbox" id="servActivo" checked> <span>Activo (se puede reservar)</span></label>
         <div class="form-actions">
           <button type="button" id="serviceFormReset" class="btn btn--ghost btn--sm">Cancelar</button>
-          <button type="submit" id="serviceFormSave" class="btn btn--blue btn--sm">Agregar servicio</button>
+          <button type="submit" id="serviceFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar servicio</button>
         </div>
       </form>
 
@@ -407,10 +404,7 @@
           </thead>
           <tbody id="servicesTbody"></tbody>
         </table>
-        <div class="empty" id="servicesEmpty" hidden>
-          <strong>Aún no hay servicios</strong>
-          Pulsa «Agregar servicio» para registrar el primero.
-        </div>
+        <div class="empty" id="servicesEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
       </div>
 
       <div class="modal__actions">
@@ -422,10 +416,12 @@
   <div class="toast-wrap" id="toasts" aria-live="polite"></div>
 
   <!-- Script independiente de la administración -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/conexion.js?v=4"></script>
-  <script src="js/iconos.js?v=1"></script>
-  <script src="script/admin.js?v=19"></script>
-
+  
+<template id="serviceRowTemplate"><tr><td data-label="Servicio"><span class="cell-serv"><span class="service__icon" aria-hidden="true"></span><span></span></span></td><td data-label="Precio"></td><td data-label="Duración"></td><td data-label="Descripción"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Editar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Activar / Desactivar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button></div></td></tr></template>
+<template id="barberRowTemplate"><tr><td data-label="Nombre"></td><td data-label="Teléfono"></td><td data-label="Horario"></td><td data-label="Acceso"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Editar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Acceso</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button></div></td></tr></template>
+<template id="vacationRowTemplate"><tr><td data-label="Barbero"></td><td data-label="Fechas"></td><td data-label="Motivo"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Aprobar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Rechazar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Editar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button></div></td></tr></template>
+<template id="appointmentRowTemplate"><tr><td data-label="Cliente"></td><td data-label="Correo"></td><td data-label="Servicio"></td><td data-label="Fecha"></td><td data-label="Hora"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Reagendar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Cancelar</button></div></td></tr></template>
+<script src="js/iconos.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>
