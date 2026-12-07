@@ -12,6 +12,7 @@
    const DATA_DIR = path.join(__dirname, 'data');
    const DB_FILE = path.join(DATA_DIR, 'citas.json');
    
+   const STATIC_DIR = path.join(__dirname, 'src', 'main', 'resources', 'static');
    const PAGES = ['/index.html', '/admin.html', '/barbero.html'];
    const ASSET_DIRS = ['/css/', '/script/', '/js/', '/img/'];
    const TYPES = {
@@ -32,8 +33,8 @@
      if (pathname === '/') pathname = '/index.html';
      const allowed = PAGES.indexOf(pathname) !== -1 || ASSET_DIRS.some(function (d) { return pathname.indexOf(d) === 0; });
      if (!allowed) return null;
-     const file = path.join(__dirname, pathname);
-     if (file.indexOf(__dirname + path.sep) !== 0) return null;
+     const file = path.join(STATIC_DIR, pathname);
+     if (file.indexOf(STATIC_DIR + path.sep) !== 0) return null;
      const type = TYPES[path.extname(file).toLowerCase()];
      return type ? [file, type] : null;
    }
