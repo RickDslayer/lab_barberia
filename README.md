@@ -7,23 +7,18 @@ El proyecto conserva las tres interfaces originales, estilos e imagen. El JavaSc
 ## Ejecutar
 Instala MySQL Community Server **8.4 LTS** como servicio local. En Windows puedes usar el instalador MSI de MySQL Server y MySQL Configurator. Selecciona TCP/IP y el puerto 3306. En macOS o Linux, inicia el servicio de MySQL 8.4 con el gestor de tu instalación.
 
-Abre MySQL Workbench o el cliente `mysql` como administrador. En cada equipo, ejecuta estas sentencias una vez sustituyendo las dos contraseñas de ejemplo por claves locales diferentes.
+Abre MySQL Workbench o el cliente `mysql` como administrador y crea las bases locales.
 
 ```sql
-SET GLOBAL log_bin_trust_function_creators = ON;
 CREATE DATABASE IF NOT EXISTS barberia CHARACTER SET utf8mb4;
 CREATE DATABASE IF NOT EXISTS barberia_test CHARACTER SET utf8mb4;
-CREATE USER IF NOT EXISTS 'barberia'@'localhost' IDENTIFIED BY 'CAMBIA_CLAVE_LOCAL';
-CREATE USER IF NOT EXISTS 'barberia_test'@'localhost' IDENTIFIED BY 'CAMBIA_CLAVE_PRUEBAS';
-GRANT ALL ON barberia.* TO 'barberia'@'localhost';
-GRANT ALL ON barberia_test.* TO 'barberia_test'@'localhost';
 ```
 
-En el servidor local, `log_bin_trust_function_creators` permite que Flyway cree los triggers con el usuario del esquema cuando el registro binario está activo. Este ajuste se aplica hasta el próximo reinicio de MySQL.
+1. Selecciona `barberia` y ejecuta [database/01_schema.sql](database/01_schema.sql). Si vas a ejecutar las pruebas, repite el script con `barberia_test` seleccionada. Ejecuta el esquema una sola vez por base vacía.
+2. Ejecuta [database/03_user.sql](database/03_user.sql) para crear los usuarios y guarda las contraseñas aleatorias que devuelva MySQL. Si ya existen, puedes usar sus contraseñas actuales.
+3. Para cargar datos de ejemplo, selecciona `barberia` y ejecuta [database/02_data.sql](database/02_data.sql).
 
 Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia`. También puedes exportarla en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
-
-Flyway crea el esquema de negocio en el primer arranque y registra la versión en `flyway_schema_history`. Para probar las pantallas con un servicio sintético, puedes ejecutar `src/test/resources/datos/servicio_prueba.sql` en la base de desarrollo. Un error de conexión indica que se debe revisar el servicio y el puerto. Ante «Access denied», revisa el usuario, la contraseña y los permisos. Los errores de Flyway identifican la migración afectada.
 
 Para las pruebas define `MYSQL_TEST_PASSWORD` con la segunda clave y ejecuta `./mvnw test` (Windows: `mvnw.cmd test`). Las pruebas usan la base local `barberia_test` y su propio usuario. Si configuraste otro puerto o usuario de pruebas, define `MYSQL_TEST_PORT` o `MYSQL_TEST_USER`.
 
@@ -39,7 +34,7 @@ Node, datos JSON y SQL de Supabase ya no forman parte de esta base activa. Las r
 
 ## Importar una exportación de Supabase
 
-Usa una base local vacía y arranca Spring para aplicar Flyway antes de importar. Si ya ejecutaste el esquema manual en `barberia_royal`, conserva esa base y crea una nueva para la migración. El archivo `database/01_schema.sql` queda como referencia del esquema provisional.
+Prepara una base local vacía con `database/01_schema.sql` antes de importar los CSV.
 
 Exporta las ocho tablas públicas a CSV UTF-8 con sus nombres originales y encabezados. Guarda los CSV fuera del repositorio. Usa celdas vacías para nulos opcionales y marcas de tiempo con zona. Los perfiles conservan su UUID en `perfiles.uuid_origen` y se vinculan a una cuenta local sin contraseña ni correo hasta que se habilite su acceso.
 

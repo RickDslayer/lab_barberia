@@ -1,5 +1,5 @@
 -- Barbería Royal | 02: datos iniciales originales
--- Ejecutar contra la base de desarrollo después de aplicar Flyway, en una base local de desarrollo.
+-- Selecciona barberia y ejecuta después de 01_schema.sql para cargar datos de ejemplo.
 -- Conserva los precios e IDs originales sin convertir unidades monetarias.
 -- INSERT IGNORE evita duplicados por las claves existentes; no reconcilia cambios locales.
 SET NAMES utf8mb4;

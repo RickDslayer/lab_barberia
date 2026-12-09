@@ -3,7 +3,6 @@ package com.barberiaroyal.barberia;
 import java.time.Clock;
 import java.time.ZoneId;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -29,9 +28,8 @@ class BarberiaApplicationTests {
     @Test
     @Transactional
     @Sql("/datos/servicio_prueba.sql")
-    void leeServicioMigradoEnMysql(@Autowired JdbcTemplate jdbc, @Autowired Flyway flyway,
+    void leeServicioEnMysql(@Autowired JdbcTemplate jdbc,
                                    @Autowired Clock reloj) {
-        assertThat(flyway.info().pending()).isEmpty();
         assertThat(reloj.getZone()).isEqualTo(ZoneId.of("America/Bogota"));
         assertThat(jdbc.queryForObject("SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW())", Integer.class))
                 .isZero();
