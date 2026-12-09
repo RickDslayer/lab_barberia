@@ -1,4 +1,5 @@
 -- Barbería Royal | 01: esquema MySQL 8.4
+-- Referencia histórica. Para instalar el esquema vigente, iniciar Spring Boot con Flyway.
 -- Ejecutar manualmente como administrador MySQL (root).
 -- Conserva las tablas, restricciones, triggers, procedimientos y vistas del SQL recibido.
 -- Referencia provisional: las migraciones Flyway del issue #2 serán el esquema oficial.

@@ -1,0 +1,3 @@
+cita_id,servicio_id,orden,precio,duracion_minutos
+101,102,1,20000,30
+101,101,2,15000.1234,30

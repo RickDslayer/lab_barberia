@@ -1,0 +1,3 @@
+id,nombre,descripcion,precio,duracion_minutos,activo,creado_en,icono
+101,Corte de prueba,,15000.1234,30,1,2025-01-05T18:00:00.123456+00:00,
+102,Barba de prueba,,20000,30,1,2025-01-05T18:00:00.123456+00:00,

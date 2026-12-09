@@ -1,0 +1,2 @@
+id,cliente_id,barbero_id,servicio_id,fecha,hora_inicio,hora_fin,estado,observaciones,creado_en,recordatorio_enviado_en,recordatorio_bloqueado_en
+101,101,101,102,2025-01-05,23:00,24:00,completada,Ejemplo,2025-01-05T18:00:00.123456+00:00,2025-01-05T18:00:00.123456+00:00,

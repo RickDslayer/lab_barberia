@@ -1,0 +1,3 @@
+id,barbero_id,dia_semana,hora_inicio,hora_fin,activo
+101,101,0,09:00,12:00,1
+102,101,0,13:00,24:00,1
