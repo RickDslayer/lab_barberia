@@ -1,5 +1,6 @@
 package com.barberiaroyal.barberia;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.ZoneId;
 
@@ -8,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
@@ -15,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
@@ -44,5 +49,51 @@ class BarberiaApplicationTests {
             mvc.perform(get(ruta)).andExpect(status().isOk());
         }
         mvc.perform(get("/api/admin/citas")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @Transactional
+    void autenticaSoloEnElPanelCorrespondiente(@Autowired JdbcTemplate jdbc, @Autowired MockMvc mvc,
+                                              @Autowired ObjectMapper json) throws Exception {
+        jdbc.update("INSERT INTO barberos (id, nombre) VALUES (98761, 'Nombre actual')");
+        jdbc.update("""
+                INSERT INTO usuarios (id, correo, contrasena) VALUES
+                (98761, 'barbero@example.test', 'clave-de-prueba'),
+                (98762, 'admin@example.test', 'clave-de-prueba'),
+                (98763, 'sin-vinculo@example.test', 'clave-de-prueba')
+                """);
+        jdbc.update("""
+                INSERT INTO perfiles (id, nombre, rol, barbero_id) VALUES
+                (98761, 'Nombre anterior', 'barbero', 98761),
+                (98762, 'Administración', 'admin', NULL),
+                (98763, 'Sin vínculo', 'barbero', NULL)
+                """);
+
+        mvc.perform(post("/api/sesion")).andExpect(status().isForbidden());
+        for (String[] caso : new String[][]{
+                {"barbero", "barbero", "incorrecta", "401"},
+                {"barbero", "admin", "clave-de-prueba", "403"},
+                {"sin-vinculo", "barbero", "clave-de-prueba", "403"},
+                {"barbero", "barbero", "clave-de-prueba", "200", "Nombre actual"},
+                {"admin", "admin", "clave-de-prueba", "200", "Administración"}
+        }) {
+            var inicio = mvc.perform(get("/api/sesion/csrf")).andReturn();
+            var anterior = (MockHttpSession) inicio.getRequest().getSession(false);
+            var token = json.readTree(inicio.getResponse().getContentAsString());
+            var login = mvc.perform(post("/api/sesion").session(anterior)
+                    .header(token.get("headerName").asText(), token.get("token").asText())
+                    .contentType("application/json").content(json.writeValueAsString(java.util.Map.of(
+                            "correo", caso[0] + "@example.test", "panel", caso[1], "contrasena", caso[2]))))
+                    .andExpect(status().is(Integer.parseInt(caso[3])));
+            if (caso.length == 5) {
+                var resultado = login.andExpect(jsonPath("$.nombre").value(caso[4])).andReturn();
+                var nueva = resultado.getRequest().getSession(false);
+                assertThat(anterior.isInvalid()).isTrue();
+                assertThat(nueva.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
+                        .isNotNull();
+            }
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM usuarios WHERE id BETWEEN 98761 AND 98763 "
+                + "AND ultimo_ingreso IS NOT NULL", Integer.class)).isEqualTo(2);
     }
 }

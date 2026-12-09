@@ -32,11 +32,11 @@ CREATE TABLE IF NOT EXISTS clientes (
 );
 
 -- Reemplaza a auth.users de Supabase.
--- Aquí NUNCA se guarda la contraseña en texto: solo su hash (bcrypt), que genera el backend.
+-- Credenciales en texto plano para el ejercicio local.
 CREATE TABLE IF NOT EXISTS usuarios (
   id               BIGINT        AUTO_INCREMENT PRIMARY KEY,
   correo           VARCHAR(100)  NOT NULL UNIQUE,
-  contrasena_hash  VARCHAR(100)  NOT NULL,
+  contrasena  VARCHAR(128)  NOT NULL,
   ultimo_ingreso   DATETIME
 );
 
@@ -373,10 +373,10 @@ BEGIN
   SELECT LAST_INSERT_ID() AS solicitud_id;
 END$$
 
--- Crea la cuenta de un barbero. El hash de la contraseña lo genera el backend.
+-- Crea la cuenta de acceso de un barbero para el ejercicio local.
 DROP PROCEDURE IF EXISTS crear_acceso_barbero$$
 CREATE PROCEDURE crear_acceso_barbero(
-  IN p_correo VARCHAR(100), IN p_hash VARCHAR(100), IN p_barbero_id BIGINT
+  IN p_correo VARCHAR(100), IN p_contrasena VARCHAR(128), IN p_barbero_id BIGINT
 )
 BEGIN
   DECLARE v_nombre VARCHAR(80);
@@ -393,7 +393,7 @@ BEGIN
 
   -- Los campos UNIQUE impiden repetir el correo o dar dos cuentas al mismo barbero
   START TRANSACTION;
-  INSERT INTO usuarios (correo, contrasena_hash) VALUES (LOWER(TRIM(p_correo)), p_hash);
+  INSERT INTO usuarios (correo, contrasena) VALUES (LOWER(TRIM(p_correo)), p_contrasena);
   INSERT INTO perfiles (id, nombre, rol, barbero_id)
   VALUES (LAST_INSERT_ID(), v_nombre, 'barbero', p_barbero_id);
   COMMIT;
@@ -441,7 +441,7 @@ ALTER TABLE clientes MODIFY correo VARCHAR(100) NOT NULL, ADD email TEXT,
   ADD correo_normalizado VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(correo))) STORED UNIQUE;
 ALTER TABLE servicios MODIFY precio DECIMAL(30,12) NOT NULL,
   MODIFY descripcion TEXT, MODIFY creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
-ALTER TABLE usuarios MODIFY correo VARCHAR(100) NULL, MODIFY contrasena_hash VARCHAR(100) NULL;
+ALTER TABLE usuarios MODIFY correo VARCHAR(100) NULL, MODIFY contrasena VARCHAR(128) NULL;
 ALTER TABLE perfiles ADD uuid_origen CHAR(36) UNIQUE,
   ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
 ALTER TABLE horarios_barberos DROP INDEX barbero_id,

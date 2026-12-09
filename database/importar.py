@@ -129,7 +129,7 @@ def guardar(cursor, tabla, fila):
             raise ValueError("el registro existente difiere del origen")
         return "idénticas"
     if tabla == "perfiles":
-        cursor.execute("INSERT INTO usuarios (correo, contrasena_hash) VALUES (NULL, NULL)")
+        cursor.execute("INSERT INTO usuarios (correo, contrasena) VALUES (NULL, NULL)")
         fila["id"] = cursor.lastrowid
     marcas = ", ".join(["%s"] * len(fila))
     cursor.execute(f"INSERT INTO {tabla} ({', '.join(map(identificador, fila))}) VALUES ({marcas})",

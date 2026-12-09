@@ -30,7 +30,6 @@
         <span></span>
       </button>
       <nav class="nav__links" id="navLinks" aria-label="Principal">
-<button type="button" id="previewBack" class="btn btn--ghost btn--sm" hidden>Volver a la vista de acceso</button>
         <span id="adminGreeting" class="user-greeting" style="display:none;">Admin Conectado</span>
         <button id="logoutBtn" class="btn btn--ghost btn--sm" style="display:none;">Cerrar Sesión</button>
         <a href="index.html" class="nav__admin">← Volver a la vista cliente</a>
@@ -105,12 +104,12 @@
                 <span class="field__error" aria-live="polite"></span>
               </div>
 
-              <button type="submit" class="lbtn" disabled title="Pendiente de integración con Spring Boot">
+              <button type="submit" class="lbtn" disabled>
                 <span>Iniciar sesión</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </form>
-<p class="hint">Autenticación pendiente. No ingreses credenciales reales.</p><button type="button" id="previewOpen" class="btn btn--ghost btn--sm preview-control">Ver diseño del panel (sin autenticación)</button>
+<p class="hint" id="loginError" role="alert"></p>
 
           </div>
 
@@ -423,5 +422,6 @@
 <template id="appointmentRowTemplate"><tr><td data-label="Cliente"></td><td data-label="Correo"></td><td data-label="Servicio"></td><td data-label="Fecha"></td><td data-label="Hora"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Reagendar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Cancelar</button></div></td></tr></template>
 <script src="js/iconos.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/sesion.js"></script>
 </body>
 </html>

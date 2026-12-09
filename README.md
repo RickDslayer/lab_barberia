@@ -2,7 +2,7 @@
 
 Java 21 · Spring Boot 3.5.16 · Maven Wrapper.
 
-El proyecto conserva las tres interfaces originales, estilos e imagen. El JavaScript sólo controla la presentación (menús, iconos, animación, calendario visual, pestañas, modales y campos). No hay autenticación, API, datos simulados, almacenamiento, validación ni reglas de negocio en el navegador. Los botones de envío están deshabilitados y los formularios no se envían. Las vistas de panel se abren mediante un control explícito de vista previa, no mediante un inicio de sesión simulado. No se deben ingresar credenciales reales.
+El proyecto conserva las tres interfaces originales, estilos e imagen. El JavaScript sólo controla la presentación (menús, iconos, animación, calendario visual, pestañas, modales y campos). Los formularios de inicio de sesión consultan Spring Boot. Los formularios de los módulos pendientes permanecen deshabilitados.
 
 ## Ejecutar
 Instala MySQL Community Server **8.4 LTS** como servicio local. En Windows puedes usar el instalador MSI de MySQL Server y MySQL Configurator. Selecciona TCP/IP y el puerto 3306. En macOS o Linux, inicia el servicio de MySQL 8.4 con el gestor de tu instalación.
@@ -46,3 +46,9 @@ python database/importar.py /ruta/a/los/csv --base barberia
 El directorio `database/ejemplo` contiene ocho CSV sintéticos para probar la carga y su repetición en una base de ensayo.
 
 El importador usa las mismas variables de usuario, contraseña y puerto que el perfil local. Si una fila incumple una restricción del esquema, incluida la validación de citas contra horarios, vacaciones y cruces, o difiere de una fila local con la misma clave, la carga revierte toda la transacción e identifica la tabla y la clave. Al repetir la importación, las filas idénticas se contabilizan por separado. MySQL guarda las horas como `TIME` y conserva `24:00:00` para el fin de jornada.
+
+## Habilitar el acceso local
+
+Con las tablas ya creadas, añade temporalmente el perfil `alta-local` junto con `local` en IntelliJ. Define `BARBERIA_ALTA_CORREO`, `BARBERIA_ALTA_CLAVE` y `BARBERIA_ALTA_NOMBRE` y arranca la aplicación para crear la cuenta inicial de administración. Para habilitar un perfil importado, usa su `BARBERIA_ALTA_UUID` en lugar del nombre, junto con el correo y la clave de esa persona. La operación conserva las credenciales existentes. Retira el perfil de alta y las variables de aprovisionamiento de IntelliJ antes del siguiente arranque.
+
+Las cuentas de este ejercicio usan contraseñas de prueba en texto plano. Para actualizar una base creada con la tarea A-02, ejecuta `database/04_actualizar_acceso.sql` con esa base seleccionada.

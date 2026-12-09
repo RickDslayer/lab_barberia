@@ -19,8 +19,10 @@ class ConfiguracionLocal {
     SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(reglas -> reglas
                 .requestMatchers("/", "/index.html", "/admin.html", "/barbero.html",
-                        "/css/**", "/img/**", "/js/**", "/error").permitAll()
+                        "/css/**", "/img/**", "/js/**", "/error", "/api/sesion", "/api/sesion/csrf").permitAll()
                 .anyRequest().denyAll())
+                .logout(logout -> logout.logoutUrl("/api/sesion/salir")
+                        .logoutSuccessHandler((request, response, auth) -> response.setStatus(204)))
                 .build();
     }
 }
