@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -48,7 +49,8 @@ class BarberiaApplicationTests {
                 "/js/ui.js", "/js/iconos.js", "/css/styles.css"}) {
             mvc.perform(get(ruta)).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/admin/citas")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/citas")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/sesion")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -91,6 +93,20 @@ class BarberiaApplicationTests {
                 assertThat(anterior.isInvalid()).isTrue();
                 assertThat(nueva.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
                         .isNotNull();
+                var activa = (MockHttpSession) nueva;
+                mvc.perform(get("/api/sesion").session(activa))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.rol").value(caso[1]))
+                        .andExpect(jsonPath("$.nombre").value(caso[4]));
+                String ajena = "admin".equals(caso[1]) ? "/api/barbero/citas" : "/api/admin/citas";
+                mvc.perform(get(ajena).session(activa)).andExpect(status().isForbidden());
+                mvc.perform(delete("/api/sesion").session(activa)).andExpect(status().isForbidden());
+                var csrf = mvc.perform(get("/api/sesion/csrf").session(activa)).andReturn();
+                var claveCsrf = json.readTree(csrf.getResponse().getContentAsString());
+                mvc.perform(delete("/api/sesion").session(activa)
+                        .header(claveCsrf.get("headerName").asText(), claveCsrf.get("token").asText()))
+                        .andExpect(status().isNoContent());
+                assertThat(activa.isInvalid()).isTrue();
+                mvc.perform(get("/api/sesion")).andExpect(status().isUnauthorized());
             }
         }
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM usuarios WHERE id BETWEEN 98761 AND 98763 "

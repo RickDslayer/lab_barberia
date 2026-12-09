@@ -12,8 +12,11 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
@@ -32,6 +35,19 @@ class SesionController {
     CsrfToken csrf(CsrfToken token, HttpServletResponse respuesta) {
         respuesta.setHeader("Cache-Control", "no-store");
         return token;
+    }
+
+    @GetMapping
+    Perfil actual(@AuthenticationPrincipal Perfil perfil, HttpServletResponse respuesta) {
+        respuesta.setHeader("Cache-Control", "no-store");
+        return perfil;
+    }
+
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cerrar(HttpServletRequest peticion, HttpServletResponse respuesta, Authentication autenticacion) {
+        new SecurityContextLogoutHandler().logout(peticion, respuesta, autenticacion);
+        respuesta.setHeader("Cache-Control", "no-store");
     }
 
     @PostMapping
