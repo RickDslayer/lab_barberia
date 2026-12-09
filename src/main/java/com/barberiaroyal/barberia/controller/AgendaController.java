@@ -3,7 +3,6 @@ package com.barberiaroyal.barberia.controller;
 import com.barberiaroyal.barberia.service.AgendaConsultaService;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
-import com.barberiaroyal.barberia.repository.AgendaProjection;
 import java.security.Principal;
 import org.springframework.web.bind.annotation.RequestParam;
 import java.time.LocalDate;

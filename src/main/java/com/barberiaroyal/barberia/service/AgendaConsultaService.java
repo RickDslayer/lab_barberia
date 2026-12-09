@@ -1,6 +1,5 @@
 package com.barberiaroyal.barberia.service;
 
-import com.barberiaroyal.barberia.entity.Citas;
 import com.barberiaroyal.barberia.repository.CitasRepository;
 import com.barberiaroyal.barberia.repository.AgendaProjection;
 import org.springframework.stereotype.Service;
@@ -24,7 +23,18 @@ public class AgendaConsultaService {
             int pagina, int limite, String estado,
             LocalDate fecha, Long barberoId, boolean esAdmin) {
 
-        // Calculamos cuántos registros debemos saltar.
+        // Validamos la página.
+        if (pagina < 1) {
+            throw new IllegalArgumentException(
+                    "La página debe ser mayor que cero");
+        }
+
+// Validamos el límite de citas.
+        if (limite < 1 || limite > 100) {
+            throw new IllegalArgumentException(
+                    "El límite debe estar entre 1 y 100");
+        }
+
         int desplazamiento = (pagina - 1) * limite;
 
         // Consultamos los IDs aplicando filtros y paginación.
@@ -139,20 +149,6 @@ public class AgendaConsultaService {
         // Consultamos únicamente las citas de ese barbero.
         return consultarAgenda(
                 pagina, limite, estado, fecha, barberoId, false);
-    }
-
-    public List<String> consultarServicios(Long citaId) {
-
-        List<String> servicios = citasRepository.buscarServicios(citaId);
-
-        if (servicios.isEmpty()) {
-
-            Citas cita = citasRepository.findById(citaId).orElseThrow();
-
-            return List.of(cita.getServicio().getNombre());
-        }
-
-        return servicios;
     }
 
     public List<Map<String, Object>> consultarAdmin(
