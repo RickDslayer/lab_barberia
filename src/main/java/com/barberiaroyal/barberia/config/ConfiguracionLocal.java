@@ -1,4 +1,4 @@
-package com.barberiaroyal.barberia;
+package com.barberiaroyal.barberia.config;
 
 import java.time.Clock;
 import java.time.ZoneId;

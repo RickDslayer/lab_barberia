@@ -1,0 +1,7 @@
+package com.barberiaroyal.barberia.exception;
+
+public class ServicioNotFoundException extends RuntimeException {
+    public ServicioNotFoundException(String message) {
+        super(message);
+    }
+}
