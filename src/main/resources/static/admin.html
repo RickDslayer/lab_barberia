@@ -390,13 +390,14 @@
           <div class="icon-picker" id="servIconos"></div>
           <span class="field__error" aria-live="polite"></span>
         </fieldset>
-        <label class="check"><input type="checkbox" id="servActivo" checked> <span>Activo (se puede reservar)</span></label>
+        <div class="field" id="f-serv-activo"><label class="check"><input type="checkbox" id="servActivo" checked> <span>Activo (se puede reservar)</span></label><span class="field__error" aria-live="polite"></span></div>
         <div class="form-actions">
           <button type="button" id="serviceFormReset" class="btn btn--ghost btn--sm">Cancelar</button>
-          <button type="submit" id="serviceFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar servicio</button>
+          <button type="submit" id="serviceFormSave" class="btn btn--blue btn--sm" disabled>Agregar servicio</button>
         </div>
       </form>
 
+      <p id="servicesMessage" role="status" aria-live="polite"></p>
       <div class="table-wrap">
         <table class="table">
           <thead>
@@ -423,5 +424,6 @@
 <template id="appointmentRowTemplate"><tr><td data-label="Cliente"></td><td data-label="Correo"></td><td data-label="Servicio"></td><td data-label="Fecha"></td><td data-label="Hora"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Reagendar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Cancelar</button></div></td></tr></template>
 <script src="js/iconos.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/servicios-admin.js"></script>
 </body>
 </html>

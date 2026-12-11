@@ -3,7 +3,7 @@
 -- MySQL genera una contraseña aleatoria al crear la cuenta: guardarla de forma privada.
 -- Si la cuenta existe, IF NOT EXISTS no cambia su contraseña.
 -- No copiar la contraseña en Git ni compartirla con el equipo.
-CREATE USER IF NOT EXISTS 'barberia_root'@'localhost' IDENTIFIED BY 'Barber_123';
+CREATE USER IF NOT EXISTS 'barberia_root'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 
 -- Permisos administrativos limitados al esquema del proyecto, sin GRANT OPTION.
 -- Se escapa el guion bajo para no usarlo como comodín (configuración MySQL por defecto).

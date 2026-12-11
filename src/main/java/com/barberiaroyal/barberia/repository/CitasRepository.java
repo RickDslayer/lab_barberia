@@ -74,4 +74,8 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
             nativeQuery = true)
     Long buscarBarberoIdPorCorreo(
             @Param("correo") String correo);
+
+    boolean existsByCliente_Id(Long id);
+
+    boolean existsByServicio_Id(Long id);
 }

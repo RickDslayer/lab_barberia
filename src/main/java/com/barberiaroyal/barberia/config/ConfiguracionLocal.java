@@ -4,6 +4,9 @@ import java.time.Clock;
 import java.time.ZoneId;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -35,7 +38,7 @@ class ConfiguracionLocal {
                                 "/error").permitAll()
 
                         // Permitir únicamente al administrador.
-                        .requestMatchers("/api/admin/citas")
+                        .requestMatchers("/api/admin/citas", "/api/admin/servicios", "/api/admin/servicios/**")
                         .hasRole("ADMIN")
 
                         // Permitir únicamente a los barberos.
@@ -52,23 +55,31 @@ class ConfiguracionLocal {
 
     // Usuarios temporales para realizar las pruebas.
     @Bean
-    UserDetailsService usuariosDePrueba() {
+    @Profile("local | test")
+    UserDetailsService usuariosDePrueba(
+            @Value("${LOCAL_ADMIN_PASSWORD:}") String adminPassword,
+            @Value("${LOCAL_ANDRES_PASSWORD:}") String andresPassword,
+            @Value("${LOCAL_MIGUEL_PASSWORD:}") String miguelPassword) {
+        var encoder = new BCryptPasswordEncoder();
+        // Sin una clave configurada, cada cuenta recibe una clave aleatoria no publicada.
+        java.util.function.Function<String,String> hash = p -> "{bcrypt}" + encoder.encode(
+                p.isBlank() ? java.util.UUID.randomUUID().toString() : p);
 
         // Usuario administrador.
         UserDetails admin = User.withUsername("admin")
-                .password("{noop}prueba123")
+                .password(hash.apply(adminPassword))
                 .roles("ADMIN")
                 .build();
 
         // Usuario del barbero Andrés.
         UserDetails andres = User.withUsername("andres@example.com")
-                .password("{noop}andres123")
+                .password(hash.apply(andresPassword))
                 .roles("BARBERO")
                 .build();
 
         // Usuario del barbero Miguel.
         UserDetails miguel = User.withUsername("miguel@example.com")
-                .password("{noop}miguel123")
+                .password(hash.apply(miguelPassword))
                 .roles("BARBERO")
                 .build();
 

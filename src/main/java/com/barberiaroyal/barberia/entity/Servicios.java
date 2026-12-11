@@ -27,14 +27,31 @@ public class Servicios {
     private String descripcion;
 
     @Column(nullable = false)
-    private boolean activo;
+    private boolean activo = true;
 
     @Column(length = 20)
     private String icono;
 
-    protected Servicios() {
+    public Servicios() {
         // JPA necesita un constructor sin argumentos.
     }
+
+    public Servicios(String nombre, BigDecimal precio, int duracionMinutos,
+                     String descripcion, boolean activo, String icono) {
+        this.nombre = nombre;
+        this.precio = precio;
+        this.duracion_minutos = duracionMinutos;
+        this.descripcion = descripcion;
+        this.activo = activo;
+        this.icono = icono;
+    }
+
+    public void setNombre(String nombre) { this.nombre = nombre; }
+    public void setPrecio(BigDecimal precio) { this.precio = precio; }
+    public void setDuracionMinutos(int minutos) { this.duracion_minutos = minutos; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public void setActivo(boolean activo) { this.activo = activo; }
+    public void setIcono(String icono) { this.icono = icono; }
 
     public boolean isActivo() {
         return activo;

@@ -1,4 +1,3 @@
 package com.barberiaroyal.barberia.dto.servicio;
-
-public class ServicioActivoRequest {
-}
+import jakarta.validation.constraints.NotNull;
+public record ServicioActivoRequest(@NotNull Boolean activo) {}
