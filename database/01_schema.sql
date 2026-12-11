@@ -29,11 +29,18 @@ CREATE TABLE IF NOT EXISTS servicios (
   descripcion       VARCHAR(255),
   activo            BOOLEAN        NOT NULL DEFAULT TRUE,
   icono             VARCHAR(20),
+
+  CONSTRAINT uq_servicios_nombre UNIQUE (nombre),
+
   CHECK (CHAR_LENGTH(TRIM(nombre)) >= 3),
   CHECK (precio >= 0 AND precio <= 10000000),
   CHECK (duracion_minutos BETWEEN 5 AND 240),
   CHECK (icono IS NULL OR REGEXP_LIKE(icono, '^[a-z]{2,20}$', 'c'))
-);
+
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_0900_ai_ci;
+
 
 CREATE TABLE IF NOT EXISTS clientes (
   id      BIGINT        AUTO_INCREMENT PRIMARY KEY,

@@ -177,7 +177,7 @@
     if ($(buttonId+'Text')) $(buttonId+'Text').textContent = open ? 'Cerrar formulario' : label;
     if (open) form.querySelector('input')?.focus();
   }
-  [['serviceForm','newServiceBtn','serviceFormReset','Agregar servicio'],['barberForm','newBarberBtn','barberFormReset','Agregar barbero'],['accessForm','previewAccess','accessCancel','Ver formulario de acceso']].forEach(([form,button,reset,label]) => {
+  [['barberForm','newBarberBtn','barberFormReset','Agregar barbero'],['accessForm','previewAccess','accessCancel','Ver formulario de acceso']].forEach(([form,button,reset,label]) => {
     on(button,'click', () => toggleForm(form,button,label,$(form).hidden));
     on(reset,'click', () => { $(form).reset(); toggleForm(form,button,label,false); });
   });

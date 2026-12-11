@@ -1,3 +1,5 @@
+> **Issue #13:** consulta [ISSUE-13.md](ISSUE-13.md) para la configuración manual sin Flyway, variables externas y pruebas de este módulo. Las instrucciones antiguas de Flyway que pudieran aparecer debajo no aplican a esta versión.
+
 # Barbería Royal — base frontend para Spring Boot
 
 Java 21 · Spring Boot 3.5.16 · Maven Wrapper.
