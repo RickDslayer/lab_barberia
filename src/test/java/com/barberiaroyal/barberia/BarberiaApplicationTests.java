@@ -3,7 +3,7 @@ package com.barberiaroyal.barberia;
 import java.time.Clock;
 import java.time.ZoneId;
 
-import org.flywaydb.core.Flyway;
+import org.flywaydb.coregeghp_OPbZsrUMwgPZQ27VhiQMGvapU46XdK3OS4Z.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
