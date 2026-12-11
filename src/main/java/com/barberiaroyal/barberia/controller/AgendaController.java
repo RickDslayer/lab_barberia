@@ -1,10 +1,14 @@
 package com.barberiaroyal.barberia.controller;
 
 import com.barberiaroyal.barberia.service.AgendaConsultaService;
+import com.barberiaroyal.barberia.service.CitaAdminService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.web.csrf.CsrfToken;
 
 import java.security.Principal;
 import java.time.LocalDate;
@@ -15,9 +19,14 @@ import java.util.Map;
 public class AgendaController {
 
     private final AgendaConsultaService agendaConsultaService;
+    private final CitaAdminService citaAdminService;
 
-    public AgendaController(AgendaConsultaService agendaConsultaService) {
+    public AgendaController(
+            AgendaConsultaService agendaConsultaService,
+            CitaAdminService citaAdminService) {
+
         this.agendaConsultaService = agendaConsultaService;
+        this.citaAdminService = citaAdminService;
     }
 
     // Tarea 2: Consultar el tablero administrativo.
@@ -58,5 +67,19 @@ public class AgendaController {
 
         return agendaConsultaService.consultarPropia(
                 pagina, limite, estado, fecha, correo);
+    }
+
+    // Tarea 3: Cancelar una cita por su ID.
+    @PostMapping("/api/admin/citas/{id}/cancelacion")
+    public Map<String, Object> cancelar(@PathVariable Long id) {
+
+        return citaAdminService.cancelar(id);
+    }
+
+    // Obtener el token CSRF para las peticiones del administrador.
+    @GetMapping("/api/admin/csrf")
+    public CsrfToken obtenerCsrf(CsrfToken token) {
+
+        return token;
     }
 }

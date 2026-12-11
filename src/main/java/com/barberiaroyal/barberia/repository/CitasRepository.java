@@ -4,6 +4,8 @@ import com.barberiaroyal.barberia.entity.Citas;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -158,5 +160,13 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
             @Param("fecha") LocalDate fecha,
             @Param("q") String q);
 
-
+    // Tarea 3: Cancelar una cita pendiente o confirmada.
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE citas " +
+            "SET estado = 'cancelada' " +
+            "WHERE id = :id " +
+            "AND estado IN ('pendiente', 'confirmada')",
+            nativeQuery = true)
+    int cancelarCita(@Param("id") Long id);
 }

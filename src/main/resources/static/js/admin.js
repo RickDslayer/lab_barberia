@@ -10,6 +10,10 @@ let numeroConsulta = 0;
 // Control de actualización automática.
 let actualizando = false;
 
+// Guardamos el ID de la cita que estamos cancelando.
+let citaCancelando = null;
+
+// Consultar las citas del backend.
 async function cargarCitas(grupo = "todas", pagina = 1) {
 
     // Identificamos esta solicitud.
@@ -94,7 +98,11 @@ function mostrarCitas(grupos) {
     // Limpiamos las filas anteriores.
     tbody.innerHTML = "";
 
-    const nombresGrupos = ["activas", "completadas", "canceladas"];
+    const nombresGrupos = [
+        "activas",
+        "completadas",
+        "canceladas"
+    ];
 
     for (const nombre of nombresGrupos) {
 
@@ -168,8 +176,132 @@ function crearFila(cita) {
     reagendar.dataset.accion = "reagendar";
     cancelar.dataset.accion = "cancelar";
 
+    // Tarea 3: Comprobar si la cita se puede cancelar.
+    const puedeCancelar =
+        cita.estado === "pendiente" ||
+        cita.estado === "confirmada";
+
+    // Habilitamos el botón según el estado.
+    cancelar.disabled =
+        !puedeCancelar || citaCancelando !== null;
+
+    // Conectamos el botón con la función de cancelación.
+    cancelar.addEventListener("click", function () {
+
+        cancelarCita(cita.id, cancelar);
+    });
+
     // Finalmente, agregamos la fila a la tabla.
     document.getElementById("tbody").appendChild(fila);
+}
+
+// Tarea 3: Cancelar una cita.
+async function cancelarCita(id, boton) {
+
+    // Evitamos realizar varias cancelaciones al mismo tiempo.
+    if (citaCancelando !== null) {
+        return;
+    }
+
+    // Solicitamos confirmación al administrador.
+    const confirmar = window.confirm(
+        "¿Está seguro de cancelar esta cita?"
+    );
+
+    if (!confirmar) {
+        return;
+    }
+
+    // Guardamos el ID y bloqueamos el botón.
+    citaCancelando = id;
+
+    boton.disabled = true;
+    boton.textContent = "Cancelando...";
+
+    try {
+
+        // Solicitamos el token CSRF.
+        const respuestaToken = await fetch("/api/admin/csrf");
+
+        if (!respuestaToken.ok) {
+
+            alert("No se pudo obtener el token de seguridad");
+
+            return;
+        }
+
+        const csrf = await respuestaToken.json();
+
+        // Enviamos la petición para cancelar la cita.
+        const respuesta = await fetch(
+            "/api/admin/citas/" + id + "/cancelacion",
+            {
+                method: "POST",
+                headers: {
+                    [csrf.headerName]: csrf.token
+                }
+            }
+        );
+
+        // Cancelación exitosa.
+        if (respuesta.ok) {
+
+            alert("La cita fue cancelada correctamente");
+
+        } else if (respuesta.status === 404) {
+
+            alert("La cita ya no existe");
+
+        } else if (respuesta.status === 409) {
+
+            alert("La cita cambió de estado y ya no se puede cancelar");
+
+        } else if (respuesta.status === 403) {
+
+            alert("No tiene permisos o la petición no fue autorizada");
+
+        } else if (respuesta.status === 401) {
+
+            alert("Debe iniciar sesión como administrador");
+
+        } else {
+
+            alert("Error al cancelar la cita");
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Error de conexión con el servidor");
+
+    } finally {
+
+        try {
+
+            // Actualizamos todos los grupos e indicadores.
+            gruposActuales = {};
+
+            const actualizado = await cargarCitas(grupoSeleccionado);
+
+            if (!actualizado) {
+
+                alert("No se pudo actualizar la tabla");
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+        } finally {
+
+            // Liberamos el control de cancelación.
+            citaCancelando = null;
+
+            // Volvemos a mostrar las citas con sus estados actuales.
+            mostrarCitas(gruposActuales);
+        }
+    }
 }
 
 // Crear el encabezado de cada grupo.
@@ -347,7 +479,9 @@ function crearPaginacion(nombre, grupo) {
 // Actualizar automáticamente las citas.
 async function actualizarAutomaticamente() {
 
-    if (document.hidden || actualizando) {
+    // Evitamos actualizar mientras se cancela una cita.
+    if (document.hidden || actualizando
+        || citaCancelando !== null) {
         return;
     }
 
@@ -363,7 +497,8 @@ async function actualizarAutomaticamente() {
 
         for (const nombre in gruposActuales) {
 
-            if (document.hidden) {
+            // Detenemos el recorrido si comienza una cancelación.
+            if (document.hidden || citaCancelando !== null) {
                 break;
             }
 
