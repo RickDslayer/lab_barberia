@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.ZoneId;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -36,6 +37,9 @@ class ConfiguracionLocal {
                                 "/admin.html", "/barbero.html",
                                 "/css/**", "/img/**", "/js/**",
                                 "/error").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/api/publico/servicios",
+                                "/api/publico/calendario", "/api/publico/disponibilidad").permitAll()
 
                         // Permitir únicamente al administrador.
                         .requestMatchers("/api/admin/citas", "/api/admin/servicios", "/api/admin/servicios/**")

@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS horarios_barberos (
   hora_inicio  TIME      NOT NULL,
   hora_fin     TIME      NOT NULL,
   activo       BOOLEAN   NOT NULL DEFAULT TRUE,
-  UNIQUE (barbero_id, dia_semana),
+  CONSTRAINT uq_horario_bloque UNIQUE (barbero_id, dia_semana, hora_inicio),
   FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE,
   CHECK (dia_semana BETWEEN 0 AND 6),
   CHECK (hora_inicio < hora_fin)
