@@ -3,6 +3,8 @@ package com.barberiaroyal.barberia;
 import java.time.Clock;
 import java.time.ZoneId;
 
+import org.springframework.http.HttpMethod;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,6 +25,7 @@ class ConfiguracionLocal {
     }
 
     // Configuración de los permisos de acceso.
+    // Configuración de los permisos de acceso.
     @Bean
     SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
 
@@ -35,7 +38,13 @@ class ConfiguracionLocal {
                                 "/error").permitAll()
 
                         // Permitir únicamente al administrador.
-                        .requestMatchers("/api/admin/citas")
+                        .requestMatchers("/api/admin/citas",
+                                "/api/admin/citas/totales",
+                                "/api/admin/csrf").hasRole("ADMIN")
+
+                        // Tarea 3: Solo el administrador puede cancelar.
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/admin/citas/*/cancelacion")
                         .hasRole("ADMIN")
 
                         // Permitir únicamente a los barberos.
@@ -44,6 +53,10 @@ class ConfiguracionLocal {
 
                         // Bloquear las demás peticiones.
                         .anyRequest().denyAll())
+
+                // Configurar la protección CSRF.
+                .csrf(csrf -> csrf.csrfTokenRepository(
+                        CookieCsrfTokenRepository.withHttpOnlyFalse()))
 
                 // Habilitar autenticación básica.
                 .httpBasic(Customizer.withDefaults())
