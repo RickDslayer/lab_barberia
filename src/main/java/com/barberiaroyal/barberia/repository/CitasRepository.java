@@ -1,5 +1,6 @@
 package com.barberiaroyal.barberia.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import com.barberiaroyal.barberia.entity.Citas;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,19 +26,27 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
             @Param("fecha") LocalDate fecha,
             @Param("barberoId") Long barberoId);
 
+
     // Consultar los datos de las citas para el administrador.
-    @Query("SELECT c.id AS id, " +
+    // Convertimos las horas a texto para evitar cambios de zona horaria
+    // y permitir que una cita termine a las 24:00.
+    @Query(value = "SELECT c.id AS id, " +
             "c.fecha AS fecha, " +
-            "c.hora_inicio AS horaInicio, " +
-            "c.hora_fin AS horaFin, " +
+            "CAST(c.hora_inicio AS CHAR) AS horaInicio, " +
+            "CAST(c.hora_fin AS CHAR) AS horaFin, " +
             "c.estado AS estado, " +
-            "c.cliente.nombre AS nombreCliente, " +
-            "c.cliente.correo AS correoCliente, " +
-            "c.servicio.nombre AS nombreServicioPrincipal " +
-            "FROM Citas c " +
-            "WHERE c.id IN :ids ORDER BY c.id ASC")
+            "cl.nombre AS nombreCliente, " +
+            "cl.correo AS correoCliente, " +
+            "s.nombre AS nombreServicioPrincipal " +
+            "FROM citas c " +
+            "JOIN clientes cl ON c.cliente_id = cl.id " +
+            "JOIN servicios s ON c.servicio_id = s.id " +
+            "WHERE c.id IN (:ids) " +
+            "ORDER BY c.id ASC",
+            nativeQuery = true)
     List<AgendaProjection> consultarAgenda(
             @Param("ids") List<Long> ids);
+
 
     // Consultar todos los servicios de las citas seleccionadas.
     @Query(value = "SELECT cs.cita_id, s.nombre " +
@@ -49,21 +58,27 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
     List<Object[]> buscarServiciosPorCitas(
             @Param("ids") List<Long> ids);
 
-    // Consultar únicamente las citas del barbero, sin correo del cliente.
-    @Query("SELECT c.id AS id, " +
+
+    // Consultar únicamente las citas del barbero,
+    // sin mostrar el correo del cliente.
+    @Query(value = "SELECT c.id AS id, " +
             "c.fecha AS fecha, " +
-            "c.hora_inicio AS horaInicio, " +
-            "c.hora_fin AS horaFin, " +
+            "CAST(c.hora_inicio AS CHAR) AS horaInicio, " +
+            "CAST(c.hora_fin AS CHAR) AS horaFin, " +
             "c.estado AS estado, " +
-            "c.cliente.nombre AS nombreCliente, " +
-            "c.servicio.nombre AS nombreServicioPrincipal " +
-            "FROM Citas c " +
-            "WHERE c.id IN :ids " +
-            "AND c.barberos.id = :barberoId " +
-            "ORDER BY c.id ASC")
+            "cl.nombre AS nombreCliente, " +
+            "s.nombre AS nombreServicioPrincipal " +
+            "FROM citas c " +
+            "JOIN clientes cl ON c.cliente_id = cl.id " +
+            "JOIN servicios s ON c.servicio_id = s.id " +
+            "WHERE c.id IN (:ids) " +
+            "AND c.barbero_id = :barberoId " +
+            "ORDER BY c.id ASC",
+            nativeQuery = true)
     List<AgendaProjection> consultarAgendaPropia(
             @Param("ids") List<Long> ids,
             @Param("barberoId") Long barberoId);
+
 
     // Obtener el ID del barbero mediante su correo.
     @Query(value = "SELECT p.barbero_id " +
@@ -75,7 +90,87 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
     Long buscarBarberoIdPorCorreo(
             @Param("correo") String correo);
 
+
+    // Comprobar si existen citas relacionadas con un cliente.
     boolean existsByCliente_Id(Long id);
 
+
+    // Comprobar si existen citas relacionadas con un servicio.
     boolean existsByServicio_Id(Long id);
+
+
+    // D-04: Consultar los datos originales de la cita.
+    // Las horas se convierten a segundos para calcular la duración.
+    @Query(value = "SELECT fecha, " +
+            "TIME_TO_SEC(hora_inicio), " +
+            "TIME_TO_SEC(hora_fin), " +
+            "estado, barbero_id " +
+            "FROM citas WHERE id = :id",
+            nativeQuery = true)
+    List<Object[]> buscarDatosReprogramacion(
+            @Param("id") Long id);
+
+
+    // D-04: Actualizar el horario si la cita no ha sido modificada.
+    // Solamente se modifican la fecha y las horas.
+    @Modifying
+    @Query(value = "UPDATE citas SET fecha = :fecha, " +
+            "hora_inicio = SEC_TO_TIME(:inicio), " +
+            "hora_fin = SEC_TO_TIME(:fin) " +
+            "WHERE id = :id " +
+            "AND estado IN ('pendiente', 'confirmada') " +
+            "AND fecha = :fechaOriginal " +
+            "AND TIME_TO_SEC(hora_inicio) = :inicioOriginal " +
+            "AND TIME_TO_SEC(hora_fin) = :finOriginal",
+            nativeQuery = true)
+    int actualizarHorario(
+            @Param("id") Long id,
+            @Param("fecha") LocalDate fecha,
+            @Param("inicio") int inicio,
+            @Param("fin") int fin,
+            @Param("fechaOriginal") LocalDate fechaOriginal,
+            @Param("inicioOriginal") int inicioOriginal,
+            @Param("finOriginal") int finOriginal);
+
+
+    // D-04: Consultar citas ocupadas del mismo barbero,
+    // excluyendo la cita que se quiere reagendar.
+    @Query(value = "SELECT TIME_TO_SEC(hora_inicio), " +
+            "TIME_TO_SEC(hora_fin) " +
+            "FROM citas " +
+            "WHERE barbero_id = :barberoId " +
+            "AND fecha = :fecha " +
+            "AND estado <> 'cancelada' " +
+            "AND id <> :id",
+            nativeQuery = true)
+    List<Object[]> buscarHorariosOcupados(
+            @Param("barberoId") Long barberoId,
+            @Param("fecha") LocalDate fecha,
+            @Param("id") Long id);
+
+
+    // D-04: Consultar y bloquear la cita durante la reprogramación.
+    @Query(value = "SELECT fecha, " +
+            "TIME_TO_SEC(hora_inicio), " +
+            "TIME_TO_SEC(hora_fin), " +
+            "estado, barbero_id " +
+            "FROM citas WHERE id = :id FOR UPDATE",
+            nativeQuery = true)
+    List<Object[]> buscarCitaParaActualizar(
+            @Param("id") Long id);
+
+
+    // D-04: Leer los horarios ocupados después de bloquear las fechas.
+    @Query(value = "SELECT TIME_TO_SEC(hora_inicio), " +
+            "TIME_TO_SEC(hora_fin) " +
+            "FROM citas " +
+            "WHERE barbero_id = :barberoId " +
+            "AND fecha = :fecha " +
+            "AND estado <> 'cancelada' " +
+            "AND id <> :id FOR UPDATE",
+            nativeQuery = true)
+    List<Object[]> buscarHorariosOcupadosParaActualizar(
+            @Param("barberoId") Long barberoId,
+            @Param("fecha") LocalDate fecha,
+            @Param("id") Long id);
 }

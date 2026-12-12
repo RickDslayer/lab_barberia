@@ -12,418 +12,724 @@
 </head>
 <body>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <defs>
-      <clipPath id="pole-clip"><rect x="8" y="5" width="8" height="14" rx="1.5"/></clipPath>
-    </defs>
-  </svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="pole-clip"><rect x="8" y="5" width="8" height="14" rx="1.5"/></clipPath>
+  </defs>
+</svg>
 
-  <!-- Encabezado de Navegación -->
-  <header class="nav">
-    <div class="pole-bar" aria-hidden="true"></div>
-    <div class="container nav__inner">
-      <a href="index.html" class="logo" aria-label="Barbería Royal">
-        <span class="logo__mark" data-icon="scissors" aria-hidden="true"></span>
-        <span>Royal<small>PANEL ADMIN</small></span>
-      </a>
-      <button class="nav__toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks">
-        <span></span>
-      </button>
-      <nav class="nav__links" id="navLinks" aria-label="Principal">
-<button type="button" id="previewBack" class="btn btn--ghost btn--sm" hidden>Volver a la vista de acceso</button>
-        <span id="adminGreeting" class="user-greeting" style="display:none;">Admin Conectado</span>
-        <button id="logoutBtn" class="btn btn--ghost btn--sm" style="display:none;">Cerrar Sesión</button>
-        <a href="index.html" class="nav__admin">← Volver a la vista cliente</a>
-      </nav>
-    </div>
-  </header>
+<!-- Encabezado de Navegación -->
+<header class="nav">
+  <div class="pole-bar" aria-hidden="true"></div>
+  <div class="container nav__inner">
+    <a href="index.html" class="logo" aria-label="Barbería Royal">
+      <span class="logo__mark" data-icon="scissors" aria-hidden="true"></span>
+      <span>Royal<small>PANEL ADMIN</small></span>
+    </a>
+    <button class="nav__toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks">
+      <span></span>
+    </button>
+    <nav class="nav__links" id="navLinks" aria-label="Principal">
+      <button type="button" id="previewBack" class="btn btn--ghost btn--sm" hidden>Volver a la vista de acceso</button>
+      <span id="adminGreeting" class="user-greeting" style="display:none;">Admin Conectado</span>
+      <button id="logoutBtn" class="btn btn--ghost btn--sm" style="display:none;">Cerrar Sesión</button>
+      <a href="index.html" class="nav__admin">← Volver a la vista cliente</a>
+    </nav>
+  </div>
+</header>
 
-  <div class="hero__train hero__train--flow" id="heroTrain" aria-hidden="true"><div class="hero__train-track"></div></div>
+<div class="hero__train hero__train--flow" id="heroTrain" aria-hidden="true">
+  <div class="hero__train-track"></div>
+</div>
 
-  <main class="container">
+<main class="container">
 
-    <!-- SECCIÓN 1: INICIO DE SESIÓN CON CONTRASEÑA -->
-    <section id="adminLoginSection" class="section login-container">
-      <div class="lwrap lwrap--admin">
-        <div class="lcard">
-          <span class="lcard__bump lcard__bump--r1" aria-hidden="true"></span>
-          <span class="lcard__bump lcard__bump--r2" aria-hidden="true"></span>
-          <span class="lcard__bump lcard__bump--l1" aria-hidden="true"></span>
-          <span class="lcard__bump lcard__bump--l2" aria-hidden="true"></span>
+  <!-- SECCIÓN 1: INICIO DE SESIÓN CON CONTRASEÑA -->
+  <section id="adminLoginSection" class="section login-container">
+    <div class="lwrap lwrap--admin">
+      <div class="lcard">
+        <span class="lcard__bump lcard__bump--r1" aria-hidden="true"></span>
+        <span class="lcard__bump lcard__bump--r2" aria-hidden="true"></span>
+        <span class="lcard__bump lcard__bump--l1" aria-hidden="true"></span>
+        <span class="lcard__bump lcard__bump--l2" aria-hidden="true"></span>
 
-          <div class="lcard__face">
-            <a class="lcard__back" href="index.html" aria-label="Volver al inicio">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-            </a>
+        <div class="lcard__face">
+          <a class="lcard__back" href="index.html" aria-label="Volver al inicio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          </a>
 
-            <!-- Ilustración poste de barbero -->
-            <div class="lart" aria-hidden="true">
-              <span class="lart__dot lart__dot--a"></span><span class="lart__dot lart__dot--b"></span>
-              <span class="lart__dot lart__dot--c"></span><span class="lart__dot lart__dot--d"></span>
-              <svg class="lart__svg" viewBox="0 0 260 260">
-                <defs><clipPath id="lpClip"><rect x="95" y="58" width="70" height="136" rx="12"/></clipPath></defs>
-                <g class="lp-dashes">
-                  <path class="lp-dash" d="M44 196l24-24"/><path class="lp-dash d2" d="M62 214l34-34"/><path class="lp-dash d3" d="M28 176l14-14"/>
-                </g>
-                <g transform="rotate(-16 130 130)"><g class="lp-float">
-                  <g clip-path="url(#lpClip)"><g class="lp-stripes">
-                    <polygon fill="#E53935" points="95,-32 165,-60 165,-45 95,-17"/><polygon fill="#fff" points="95,-17 165,-45 165,-30 95,-2"/>
-                    <polygon fill="#1E88E5" points="95,-2 165,-30 165,-15 95,13"/><polygon fill="#fff" points="95,13 165,-15 165,0 95,28"/>
-                    <polygon fill="#E53935" points="95,28 165,0 165,15 95,43"/><polygon fill="#fff" points="95,43 165,15 165,30 95,58"/>
-                    <polygon fill="#1E88E5" points="95,58 165,30 165,45 95,73"/><polygon fill="#fff" points="95,73 165,45 165,60 95,88"/>
-                    <polygon fill="#E53935" points="95,88 165,60 165,75 95,103"/><polygon fill="#fff" points="95,103 165,75 165,90 95,118"/>
-                    <polygon fill="#1E88E5" points="95,118 165,90 165,105 95,133"/><polygon fill="#fff" points="95,133 165,105 165,120 95,148"/>
-                    <polygon fill="#E53935" points="95,148 165,120 165,135 95,163"/><polygon fill="#fff" points="95,163 165,135 165,150 95,178"/>
-                    <polygon fill="#1E88E5" points="95,178 165,150 165,165 95,193"/><polygon fill="#fff" points="95,193 165,165 165,180 95,208"/>
-                    <polygon fill="#E53935" points="95,208 165,180 165,195 95,223"/><polygon fill="#fff" points="95,223 165,195 165,210 95,238"/>
-                    <polygon fill="#1E88E5" points="95,238 165,210 165,225 95,253"/>
-                  </g></g>
-                  <rect x="103" y="66" width="8" height="120" rx="4" fill="#fff" opacity=".35"/>
-                  <rect class="lp-line" x="95" y="58" width="70" height="136" rx="12"/>
-                  <rect class="lp-line lp-cap" x="88" y="44" width="84" height="16" rx="6"/>
-                  <rect class="lp-line lp-cap" x="88" y="192" width="84" height="16" rx="6"/>
-                  <rect class="lp-line" x="104" y="208" width="52" height="8" rx="4" fill="#f0f0f3"/>
-                  <circle class="lp-line" cx="130" cy="32" r="11" fill="#fff"/>
+          <!-- Ilustración poste de barbero -->
+          <div class="lart" aria-hidden="true">
+            <span class="lart__dot lart__dot--a"></span><span class="lart__dot lart__dot--b"></span>
+            <span class="lart__dot lart__dot--c"></span><span class="lart__dot lart__dot--d"></span>
+            <svg class="lart__svg" viewBox="0 0 260 260">
+              <defs><clipPath id="lpClip"><rect x="95" y="58" width="70" height="136" rx="12"/></clipPath></defs>
+              <g class="lp-dashes">
+                <path class="lp-dash" d="M44 196l24-24"/><path class="lp-dash d2" d="M62 214l34-34"/><path class="lp-dash d3" d="M28 176l14-14"/>
+              </g>
+              <g transform="rotate(-16 130 130)"><g class="lp-float">
+                <g clip-path="url(#lpClip)"><g class="lp-stripes">
+                  <polygon fill="#E53935" points="95,-32 165,-60 165,-45 95,-17"/><polygon fill="#fff" points="95,-17 165,-45 165,-30 95,-2"/>
+                  <polygon fill="#1E88E5" points="95,-2 165,-30 165,-15 95,13"/><polygon fill="#fff" points="95,13 165,-15 165,0 95,28"/>
+                  <polygon fill="#E53935" points="95,28 165,0 165,15 95,43"/><polygon fill="#fff" points="95,43 165,15 165,30 95,58"/>
+                  <polygon fill="#1E88E5" points="95,58 165,30 165,45 95,73"/><polygon fill="#fff" points="95,73 165,45 165,60 95,88"/>
+                  <polygon fill="#E53935" points="95,88 165,60 165,75 95,103"/><polygon fill="#fff" points="95,103 165,75 165,90 95,118"/>
+                  <polygon fill="#1E88E5" points="95,118 165,90 165,105 95,133"/><polygon fill="#fff" points="95,133 165,105 165,120 95,148"/>
+                  <polygon fill="#E53935" points="95,148 165,120 165,135 95,163"/><polygon fill="#fff" points="95,163 165,135 165,150 95,178"/>
+                  <polygon fill="#1E88E5" points="95,178 165,150 165,165 95,193"/><polygon fill="#fff" points="95,193 165,165 165,180 95,208"/>
+                  <polygon fill="#E53935" points="95,208 165,180 165,195 95,223"/><polygon fill="#fff" points="95,223 165,195 165,210 95,238"/>
+                  <polygon fill="#1E88E5" points="95,238 165,210 165,225 95,253"/>
                 </g></g>
-              </svg>
-            </div>
-
-            <form id="adminLoginForm" class="lform" method="post" novalidate>
-              <h2 class="ltitle">Acceso administrador</h2>
-
-              <div class="field lfield" id="f-admin-user">
-                <label class="sr-only" for="adminUser">Correo</label>
-                <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-                <input type="email" id="adminUser" name="adminUser" placeholder="Correo" autocomplete="username">
-                <span class="field__error" aria-live="polite"></span>
-              </div>
-
-              <div class="field lfield" id="f-admin-pass">
-                <label class="sr-only" for="adminPass">Contraseña</label>
-                <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-                <input type="password" id="adminPass" name="adminPass" placeholder="Contraseña" autocomplete="current-password">
-                <span class="field__error" aria-live="polite"></span>
-              </div>
-
-              <button type="submit" class="lbtn" disabled title="Pendiente de integración con Spring Boot">
-                <span>Iniciar sesión</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-              </button>
-            </form>
-<p class="hint">Autenticación pendiente. No ingreses credenciales reales.</p><button type="button" id="previewOpen" class="btn btn--ghost btn--sm preview-control">Ver diseño del panel (sin autenticación)</button>
-
+                <rect x="103" y="66" width="8" height="120" rx="4" fill="#fff" opacity=".35"/>
+                <rect class="lp-line" x="95" y="58" width="70" height="136" rx="12"/>
+                <rect class="lp-line lp-cap" x="88" y="44" width="84" height="16" rx="6"/>
+                <rect class="lp-line lp-cap" x="88" y="192" width="84" height="16" rx="6"/>
+                <rect class="lp-line" x="104" y="208" width="52" height="8" rx="4" fill="#f0f0f3"/>
+                <circle class="lp-line" cx="130" cy="32" r="11" fill="#fff"/>
+              </g></g>
+            </svg>
           </div>
 
-          <!-- Accesos rápidos -->
-          <nav class="lcard__links" aria-label="Otros accesos">
-            <a class="lcircle lcircle--home" href="index.html" title="Inicio" aria-label="Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></a>
-            <a class="lcircle lcircle--barber" href="barbero.html" title="Barbero" aria-label="Acceso barbero"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.8"/><circle cx="6" cy="18" r="2.8"/><path d="M8.2 7.8L21 18.5M8.2 16.2L21 5.5"/></svg></a>
-            <a class="lcircle lcircle--admin" href="admin.html" title="Administrador" aria-label="Acceso administrador" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18L3 8l5 4 4-7 4 7 5-4-1 10z"/><path d="M4 21h16"/></svg></a>
-          </nav>
+          <form id="adminLoginForm" class="lform" method="post" novalidate>
+            <h2 class="ltitle">Acceso administrador</h2>
+
+            <div class="field lfield" id="f-admin-user">
+              <label class="sr-only" for="adminUser">Correo</label>
+              <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+              <input type="email" id="adminUser" name="adminUser" placeholder="Correo" autocomplete="username">
+              <span class="field__error" aria-live="polite"></span>
+            </div>
+
+            <div class="field lfield" id="f-admin-pass">
+              <label class="sr-only" for="adminPass">Contraseña</label>
+              <svg class="lfield__ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <input type="password" id="adminPass" name="adminPass" placeholder="Contraseña" autocomplete="current-password">
+              <span class="field__error" aria-live="polite"></span>
+            </div>
+
+            <button type="submit" class="lbtn" disabled title="Pendiente de integración con Spring Boot">
+              <span>Iniciar sesión</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </form>
+
+          <p class="hint">Autenticación pendiente. No ingreses credenciales reales.</p>
+          <button type="button" id="previewOpen" class="btn btn--ghost btn--sm preview-control">Ver diseño del panel (sin autenticación)</button>
+
         </div>
+
+        <!-- Accesos rápidos -->
+        <nav class="lcard__links" aria-label="Otros accesos">
+          <a class="lcircle lcircle--home" href="index.html" title="Inicio" aria-label="Inicio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          </a>
+
+          <a class="lcircle lcircle--barber" href="barbero.html" title="Barbero" aria-label="Acceso barbero">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.8"/><circle cx="6" cy="18" r="2.8"/><path d="M8.2 7.8L21 18.5M8.2 16.2L21 5.5"/></svg>
+          </a>
+
+          <a class="lcircle lcircle--admin" href="admin.html" title="Administrador" aria-label="Acceso administrador" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18L3 8l5 4 4-7 4 7 5-4-1 10z"/><path d="M4 21h16"/></svg>
+          </a>
+        </nav>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- SECCIÓN 2: PANEL DE CONTROL GENERAL -->
-    <div id="adminMainPanel" style="display: none;">
-<p class="preview-note" role="note">Vista previa estática · Sin sesión, sin datos y sin operaciones reales.</p>
-      <div class="admin-top">
-        <h1>Panel de control</h1>
-        <p>Gestiona las citas agendadas conectadas directamente a la base de datos.</p>
-      </div>
+  <!-- SECCIÓN 2: PANEL DE CONTROL GENERAL -->
+  <div id="adminMainPanel" style="display: none;">
+    <p class="preview-note" role="note">Acceso de prueba · Las operaciones de citas requieren autenticación de administrador.</p>
 
-      <div class="led-frame" id="ledFrame" style="margin-bottom:70px">
-        <div class="led-frame__stage" id="ledStage" aria-hidden="true"></div>
-        <div class="led-frame__ring led-frame__ring--a" aria-hidden="true"></div>
-        <div class="led-frame__ring led-frame__ring--b" aria-hidden="true"></div>
-        <div class="led-frame__inner">
-          
-          <!-- Métricas y Estadísticas -->
-          <section class="stats" aria-label="Métricas" style="margin-top:0">
-            <div class="stat"><div class="service__icon stat__icon" data-icon="pole" aria-hidden="true"></div><div><div class="stat__label">Total de citas</div><div class="stat__value" id="m-total">—</div></div></div>
-            <div class="stat stat--active"><div class="service__icon stat__icon" data-icon="scissors" aria-hidden="true"></div><div><div class="stat__label">Citas activas</div><div class="stat__value" id="m-active">—</div></div></div>
-            <div class="stat stat--cancel"><div class="service__icon stat__icon" data-icon="razor" aria-hidden="true"></div><div><div class="stat__label">Citas canceladas</div><div class="stat__value" id="m-cancel">—</div></div></div>
-          </section>
+    <div class="admin-top">
+      <h1>Panel de control</h1>
+      <p>Gestiona las citas agendadas conectadas directamente a la base de datos.</p>
+    </div>
 
-          <!-- Listado de Citas, Filtros y Acciones -->
-          <section aria-label="Listado de citas">
-            <div class="toolbar">
-              <div class="toolbar__left">
+    <div class="led-frame" id="ledFrame" style="margin-bottom:70px">
+      <div class="led-frame__stage" id="ledStage" aria-hidden="true"></div>
+      <div class="led-frame__ring led-frame__ring--a" aria-hidden="true"></div>
+      <div class="led-frame__ring led-frame__ring--b" aria-hidden="true"></div>
+      <div class="led-frame__inner">
+
+        <!-- Métricas y Estadísticas -->
+        <section class="stats" aria-label="Métricas" style="margin-top:0">
+
+          <div class="stat">
+            <div class="service__icon stat__icon" data-icon="pole" aria-hidden="true"></div>
+            <div>
+              <div class="stat__label">Total de citas</div>
+              <div class="stat__value" id="m-total">—</div>
+            </div>
+          </div>
+
+          <div class="stat stat--active">
+            <div class="service__icon stat__icon" data-icon="scissors" aria-hidden="true"></div>
+            <div>
+              <div class="stat__label">Citas activas</div>
+              <div class="stat__value" id="m-active">—</div>
+            </div>
+          </div>
+
+          <div class="stat stat--cancel">
+            <div class="service__icon stat__icon" data-icon="razor" aria-hidden="true"></div>
+            <div>
+              <div class="stat__label">Citas canceladas</div>
+              <div class="stat__value" id="m-cancel">—</div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Listado de Citas, Filtros y Acciones -->
+        <section aria-label="Listado de citas">
+
+          <div class="toolbar">
+            <div class="toolbar__left">
+
               <div class="filters" role="group" aria-label="Filtrar por estado">
                 <button class="chip is-active" data-filter="all" type="button">Todas</button>
                 <button class="chip" data-filter="active" type="button">Activas</button>
                 <button class="chip" data-filter="cancelled" type="button">Canceladas</button>
               </div>
+
               <button type="button" id="allFilterBtn" class="chip chip--filter" aria-expanded="false" aria-controls="allFilter">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>
                 Filtrar<span class="chip__dot" aria-hidden="true"></span>
               </button>
-              </div>
-              
-              <!-- Acciones de Administrador -->
-              <div class="admin-actions-group">
-                <button type="button" id="openServicesBtn" class="btn btn--ghost btn--sm">Gestionar servicios</button>
-                <button type="button" id="openBarbersBtn" class="btn btn--ghost btn--sm">Gestionar barberos</button>
-<button type="button" id="previewReschedule" class="btn btn--ghost btn--sm preview-control">Ver formulario de reagendamiento</button>
-                <a href="index.html#agendar" class="btn btn--blue btn--sm">Nueva cita</a>
-              </div>
+
             </div>
 
-            <!-- Filtro del apartado "Todas": busca dentro de las secciones -->
-            <div class="all-filter" id="allFilter" hidden>
-              <input type="search" id="allSearch" placeholder="Buscar cliente, correo o servicio" autocomplete="off" aria-label="Buscar">
-              <input type="date" id="allDate" aria-label="Filtrar por fecha">
-              <button type="button" id="allClear" class="btn btn--ghost btn--sm" hidden>Limpiar filtro</button>
+            <!-- Acciones de Administrador -->
+            <div class="admin-actions-group">
+              <button type="button" id="openServicesBtn" class="btn btn--ghost btn--sm">Gestionar servicios</button>
+              <button type="button" id="openBarbersBtn" class="btn btn--ghost btn--sm">Gestionar barberos</button>
+              <a href="index.html#agendar" class="btn btn--blue btn--sm">Nueva cita</a>
             </div>
 
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr><th>Cliente</th><th>Correo</th><th>Servicio</th><th>Fecha</th><th>Hora</th><th>Estado</th><th>Acciones</th></tr>
-                </thead>
-                <tbody id="tbody"></tbody>
-              </table>
-              <div class="empty" id="empty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
+          </div>
+
+          <!-- Filtro del apartado Todas -->
+          <div class="all-filter" id="allFilter" hidden>
+            <input type="search" id="allSearch" placeholder="Buscar cliente, correo o servicio" autocomplete="off" aria-label="Buscar">
+            <input type="date" id="allDate" aria-label="Filtrar por fecha">
+            <button type="button" id="allClear" class="btn btn--ghost btn--sm" hidden>Limpiar filtro</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Correo</th>
+                <th>Servicio</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+              </thead>
+
+              <tbody id="tbody"></tbody>
+
+            </table>
+
+            <div class="empty" id="empty">
+              <strong>Datos pendientes de conexión</strong>
+              Esta pantalla se conectará al backend de Spring Boot.
             </div>
-          </section>
-        </div>
-      </div>
-    </div>
 
-  </main>
+          </div>
 
-  <!-- Modal para reagendar cita -->
-  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal__box has-cane">
-      <span class="cane" aria-hidden="true"></span><span class="cane cane--in" aria-hidden="true"></span>
-      <h3 id="modalTitle">Reagendar cita</h3>
-      <p class="modal__who" id="modalWho"></p>
-      <div class="fields">
-        <div class="field" id="f-date">
-          <label for="newDate">Nueva fecha</label>
-          <input type="date" id="newDate">
-          <span class="field__error" id="dateErr" aria-live="polite"></span>
-        </div>
-        <div class="field" id="f-time">
-          <label for="newTime">Nueva hora</label>
-          <select id="newTime"></select>
-          <span class="field__error" aria-live="polite"></span>
-        </div>
-      </div>
-      <div class="modal__actions">
-        <button type="button" class="btn btn--ghost" id="modalCancel">Cerrar</button>
-        <button type="button" class="btn btn--blue" id="modalSave" disabled title="Pendiente de backend">Guardar cambios</button>
+        </section>
+
       </div>
     </div>
   </div>
 
-  <!-- Modal CRUD de barberos -->
-  <div class="modal" id="barbersModal" role="dialog" aria-modal="true" aria-labelledby="barbersTitle">
-    <div class="modal__box modal__box--wide">
-      <h3 id="barbersTitle">Barberos</h3>
-      <p class="modal__who">Registra, edita o elimina los barberos, define en qué días y horas atienden y gestiona sus vacaciones.</p>
+</main>
 
-      <div class="modal-tabs" role="tablist" aria-label="Secciones">
-        <button type="button" class="chip is-active" role="tab" aria-selected="true" aria-controls="tab-barberos" data-tab="tab-barberos">Barberos</button>
-        <button type="button" class="chip" role="tab" aria-selected="false" aria-controls="tab-vacaciones" data-tab="tab-vacaciones">Vacaciones</button>
+<!-- Modal para reagendar cita -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+
+  <div class="modal__box has-cane">
+
+    <span class="cane" aria-hidden="true"></span>
+    <span class="cane cane--in" aria-hidden="true"></span>
+
+    <h3 id="modalTitle">Reagendar cita</h3>
+
+    <p class="modal__who" id="modalWho"></p>
+
+    <div class="fields">
+
+      <div class="field" id="f-date">
+        <label for="newDate">Nueva fecha</label>
+        <input type="date" id="newDate">
+        <span class="field__error" id="dateErr" aria-live="polite"></span>
       </div>
 
-      <div id="tab-barberos" role="tabpanel">
+      <div class="field" id="f-time">
+        <label for="newTime">Nueva hora</label>
+        <select id="newTime"></select>
+        <span class="field__error" aria-live="polite"></span>
+      </div>
+
+    </div>
+
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" id="modalCancel">Cerrar</button>
+      <button type="button" class="btn btn--blue" id="modalSave" disabled>Guardar cambios</button>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Modal CRUD de barberos -->
+<div class="modal" id="barbersModal" role="dialog" aria-modal="true" aria-labelledby="barbersTitle">
+
+  <div class="modal__box modal__box--wide">
+
+    <h3 id="barbersTitle">Barberos</h3>
+
+    <p class="modal__who">
+      Registra, edita o elimina los barberos, define en qué días y horas atienden y gestiona sus vacaciones.
+    </p>
+
+    <div class="modal-tabs" role="tablist" aria-label="Secciones">
+      <button type="button" class="chip is-active" role="tab" aria-selected="true" aria-controls="tab-barberos" data-tab="tab-barberos">Barberos</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" aria-controls="tab-vacaciones" data-tab="tab-vacaciones">Vacaciones</button>
+    </div>
+
+    <div id="tab-barberos" role="tabpanel">
+
       <div class="barbers-toolbar">
         <button type="button" id="newBarberBtn" class="btn btn--blue btn--sm" aria-expanded="false" aria-controls="barberForm">
-          <span class="btn__plus" aria-hidden="true">+</span> <span id="newBarberBtnText">Agregar barbero</span>
+          <span class="btn__plus" aria-hidden="true">+</span>
+          <span id="newBarberBtnText">Agregar barbero</span>
         </button>
       </div>
 
       <form id="barberForm" class="barber-form barber-form--card" hidden method="post" novalidate>
+
         <h4 id="barberFormTitle">Nuevo barbero</h4>
+
         <div class="fields-grid">
+
           <div class="field" id="f-barber-nombre">
             <label for="barberNombre">Nombre</label>
             <input type="text" id="barberNombre" placeholder="Ej. Carlos Pérez" autocomplete="off">
             <span class="field__error" aria-live="polite"></span>
           </div>
+
           <div class="field" id="f-barber-tel">
             <label for="barberTelefono">Teléfono (opcional)</label>
             <input type="tel" id="barberTelefono" placeholder="Ej. +57 300 123 4567" autocomplete="off">
             <span class="field__error" aria-live="polite"></span>
           </div>
+
         </div>
+
         <div class="horario-edit" id="f-barber-horario">
           <span class="field__label">Horario de atención (cualquier hora, de 0:00 a 24:00)</span>
           <div id="barberHorario"></div>
           <span class="field__error" aria-live="polite"></span>
         </div>
-        <label class="check"><input type="checkbox" id="barberActivo" checked> <span>Activo (puede recibir citas)</span></label>
+
+        <label class="check">
+          <input type="checkbox" id="barberActivo" checked>
+          <span>Activo (puede recibir citas)</span>
+        </label>
+
         <div class="form-actions">
           <button type="button" id="barberFormReset" class="btn btn--ghost btn--sm">Cancelar</button>
           <button type="submit" id="barberFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar barbero</button>
         </div>
+
       </form>
 
       <button type="button" id="previewAccess" class="btn btn--ghost btn--sm preview-control">Ver formulario de acceso</button>
-<form id="accessForm" class="barber-form" hidden method="post" novalidate>
+
+      <form id="accessForm" class="barber-form" hidden method="post" novalidate>
+
         <h4 id="accessTitle">Acceso al panel de barbero</h4>
+
         <p class="form-note" id="accessNote"></p>
+
         <div class="fields-grid">
+
           <div class="field" id="f-access-correo">
             <label for="accessCorreo">Correo</label>
             <input type="email" id="accessCorreo" placeholder="barbero@ejemplo.com" autocomplete="off">
             <span class="field__error" aria-live="polite"></span>
           </div>
+
           <div class="field" id="f-access-pass">
             <label for="accessPass">Contraseña</label>
             <input type="password" id="accessPass" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
             <span class="field__error" aria-live="polite"></span>
           </div>
+
         </div>
+
         <div class="form-actions">
           <button type="button" id="accessCancel" class="btn btn--ghost btn--sm">Cancelar</button>
           <button type="submit" id="accessSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Crear acceso</button>
         </div>
+
       </form>
 
       <div class="table-wrap">
+
         <table class="table">
+
           <thead>
-            <tr><th>Nombre</th><th>Teléfono</th><th>Horario</th><th>Acceso</th><th>Estado</th><th>Acciones</th></tr>
+          <tr>
+            <th>Nombre</th>
+            <th>Teléfono</th>
+            <th>Horario</th>
+            <th>Acceso</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
           </thead>
+
           <tbody id="barbersTbody"></tbody>
+
         </table>
-        <div class="empty" id="barbersEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
-      </div>
-      </div>
 
-      <div id="tab-vacaciones" role="tabpanel" hidden>
-        <form id="vacForm" class="barber-form" method="post" novalidate>
-          <h4 id="vacFormTitle">Nuevas vacaciones</h4>
-          <div class="fields-grid">
-            <div class="field" id="f-vac-barbero">
-              <label for="vacBarbero">Barbero</label>
-              <select id="vacBarbero"></select>
-              <span class="field__error" aria-live="polite"></span>
-            </div>
-            <div class="field">
-              <label for="vacEstado">Estado</label>
-              <select id="vacEstado">
-                <option value="aprobado">Aprobadas (bloquean citas)</option>
-                <option value="pendiente">Pendientes</option>
-                <option value="rechazado">Rechazadas</option>
-              </select>
-            </div>
-            <div class="field" id="f-vac-inicio">
-              <label for="vacInicio">Desde</label>
-              <input type="date" id="vacInicio">
-              <span class="field__error" aria-live="polite"></span>
-            </div>
-            <div class="field" id="f-vac-fin">
-              <label for="vacFin">Hasta</label>
-              <input type="date" id="vacFin">
-              <span class="field__error" aria-live="polite"></span>
-            </div>
-          </div>
-          <div class="field">
-            <label for="vacMotivo">Motivo (opcional)</label>
-            <input type="text" id="vacMotivo" placeholder="Ej. Vacaciones de fin de año" autocomplete="off">
-          </div>
-          <div class="form-actions">
-            <button type="button" id="vacFormReset" class="btn btn--ghost btn--sm" hidden>Cancelar edición</button>
-            <button type="submit" id="vacFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar vacaciones</button>
-          </div>
-        </form>
-
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr><th>Barbero</th><th>Fechas</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr>
-            </thead>
-            <tbody id="vacTbody"></tbody>
-          </table>
-          <div class="empty" id="vacEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
+        <div class="empty" id="barbersEmpty">
+          <strong>Datos pendientes de conexión</strong>
+          Esta pantalla se conectará al backend de Spring Boot.
         </div>
+
       </div>
 
-      <div class="modal__actions">
-        <button type="button" class="btn btn--ghost" id="barbersClose">Cerrar</button>
-      </div>
     </div>
-  </div>
 
-  <!-- Modal CRUD de tipos de servicio -->
-  <div class="modal" id="servicesModal" role="dialog" aria-modal="true" aria-labelledby="servicesTitle">
-    <div class="modal__box modal__box--wide">
-      <h3 id="servicesTitle">Servicios</h3>
-      <p class="modal__who">Crea, edita o elimina los tipos de servicio. Solo los activos aparecen en la página de reservas.</p>
+    <!-- Vacaciones -->
+    <div id="tab-vacaciones" role="tabpanel" hidden>
 
-      <div class="barbers-toolbar">
-        <button type="button" id="newServiceBtn" class="btn btn--blue btn--sm" aria-expanded="false" aria-controls="serviceForm">
-          <span class="btn__plus" aria-hidden="true">+</span> <span id="newServiceBtnText">Agregar servicio</span>
-        </button>
-      </div>
+      <form id="vacForm" class="barber-form" method="post" novalidate>
 
-      <form id="serviceForm" class="barber-form barber-form--card" hidden method="post" novalidate>
-        <h4 id="serviceFormTitle">Nuevo servicio</h4>
+        <h4 id="vacFormTitle">Nuevas vacaciones</h4>
+
         <div class="fields-grid">
-          <div class="field" id="f-serv-nombre">
-            <label for="servNombre">Nombre</label>
-            <input type="text" id="servNombre" placeholder="Ej. Corte clásico" autocomplete="off">
-            <span class="field__error" id="servNombreErr" aria-live="polite"></span>
-          </div>
-          <div class="field" id="f-serv-precio">
-            <label for="servPrecio">Precio</label>
-            <input type="number" id="servPrecio" inputmode="decimal" placeholder="Ej. 25000">
+
+          <div class="field" id="f-vac-barbero">
+            <label for="vacBarbero">Barbero</label>
+            <select id="vacBarbero"></select>
             <span class="field__error" aria-live="polite"></span>
           </div>
-          <div class="field" id="f-serv-duracion">
-            <label for="servDuracion">Duración (minutos)</label>
-            <input type="number" id="servDuracion" inputmode="numeric" placeholder="Ej. 45">
+
+          <div class="field">
+            <label for="vacEstado">Estado</label>
+            <select id="vacEstado">
+              <option value="aprobado">Aprobadas (bloquean citas)</option>
+              <option value="pendiente">Pendientes</option>
+              <option value="rechazado">Rechazadas</option>
+            </select>
+          </div>
+
+          <div class="field" id="f-vac-inicio">
+            <label for="vacInicio">Desde</label>
+            <input type="date" id="vacInicio">
             <span class="field__error" aria-live="polite"></span>
           </div>
-          <div class="field" id="f-serv-desc">
-            <label for="servDescripcion">Descripción (opcional)</label>
-            <input type="text" id="servDescripcion" placeholder="Ej. Corte a tijera y máquina" autocomplete="off">
+
+          <div class="field" id="f-vac-fin">
+            <label for="vacFin">Hasta</label>
+            <input type="date" id="vacFin">
             <span class="field__error" aria-live="polite"></span>
           </div>
+
         </div>
-        <fieldset class="icon-field" id="f-serv-icono">
-          <legend class="field__label">Icono</legend>
-          <div class="icon-picker" id="servIconos"></div>
-          <span class="field__error" aria-live="polite"></span>
-        </fieldset>
-        <div class="field" id="f-serv-activo"><label class="check"><input type="checkbox" id="servActivo" checked> <span>Activo (se puede reservar)</span></label><span class="field__error" aria-live="polite"></span></div>
+
+        <div class="field">
+          <label for="vacMotivo">Motivo (opcional)</label>
+          <input type="text" id="vacMotivo" placeholder="Ej. Vacaciones de fin de año" autocomplete="off">
+        </div>
+
         <div class="form-actions">
-          <button type="button" id="serviceFormReset" class="btn btn--ghost btn--sm">Cancelar</button>
-          <button type="submit" id="serviceFormSave" class="btn btn--blue btn--sm" disabled>Agregar servicio</button>
+          <button type="button" id="vacFormReset" class="btn btn--ghost btn--sm" hidden>Cancelar edición</button>
+          <button type="submit" id="vacFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar vacaciones</button>
         </div>
+
       </form>
 
-      <p id="servicesMessage" role="status" aria-live="polite"></p>
       <div class="table-wrap">
+
         <table class="table">
+
           <thead>
-            <tr><th>Servicio</th><th>Precio</th><th>Duración</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr>
+          <tr>
+            <th>Barbero</th>
+            <th>Fechas</th>
+            <th>Motivo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
           </thead>
-          <tbody id="servicesTbody"></tbody>
+
+          <tbody id="vacTbody"></tbody>
+
         </table>
-        <div class="empty" id="servicesEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
+
+        <div class="empty" id="vacEmpty">
+          <strong>Datos pendientes de conexión</strong>
+          Esta pantalla se conectará al backend de Spring Boot.
+        </div>
+
       </div>
 
-      <div class="modal__actions">
-        <button type="button" class="btn btn--ghost" id="servicesClose">Cerrar</button>
-      </div>
     </div>
+
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" id="barbersClose">Cerrar</button>
+    </div>
+
   </div>
 
-  <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+</div>
 
-  <!-- Script independiente de la administración -->
-  
-<template id="serviceRowTemplate"><tr><td data-label="Servicio"><span class="cell-serv"><span class="service__icon" aria-hidden="true"></span><span></span></span></td><td data-label="Precio"></td><td data-label="Duración"></td><td data-label="Descripción"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Editar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Activar / Desactivar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button></div></td></tr></template>
-<template id="barberRowTemplate"><tr><td data-label="Nombre"></td><td data-label="Teléfono"></td><td data-label="Horario"></td><td data-label="Acceso"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Editar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Acceso</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button></div></td></tr></template>
-<template id="vacationRowTemplate"><tr><td data-label="Barbero"></td><td data-label="Fechas"></td><td data-label="Motivo"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Aprobar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Rechazar</button><button type="button" class="btn btn--ghost btn--sm" disabled>Editar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button></div></td></tr></template>
-<template id="appointmentRowTemplate"><tr><td data-label="Cliente"></td><td data-label="Correo"></td><td data-label="Servicio"></td><td data-label="Fecha"></td><td data-label="Hora"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--blue btn--sm" disabled>Reagendar</button><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Cancelar</button></div></td></tr></template>
+<!-- Modal CRUD de tipos de servicio -->
+<div class="modal" id="servicesModal" role="dialog" aria-modal="true" aria-labelledby="servicesTitle">
+
+  <div class="modal__box modal__box--wide">
+
+    <h3 id="servicesTitle">Servicios</h3>
+
+    <p class="modal__who">
+      Crea, edita o elimina los tipos de servicio. Solo los activos aparecen en la página de reservas.
+    </p>
+
+    <div class="barbers-toolbar">
+
+      <button type="button" id="newServiceBtn" class="btn btn--blue btn--sm" aria-expanded="false" aria-controls="serviceForm">
+        <span class="btn__plus" aria-hidden="true">+</span>
+        <span id="newServiceBtnText">Agregar servicio</span>
+      </button>
+
+    </div>
+
+    <form id="serviceForm" class="barber-form barber-form--card" hidden method="post" novalidate>
+
+      <h4 id="serviceFormTitle">Nuevo servicio</h4>
+
+      <div class="fields-grid">
+
+        <div class="field" id="f-serv-nombre">
+          <label for="servNombre">Nombre</label>
+          <input type="text" id="servNombre" placeholder="Ej. Corte clásico" autocomplete="off">
+          <span class="field__error" id="servNombreErr" aria-live="polite"></span>
+        </div>
+
+        <div class="field" id="f-serv-precio">
+          <label for="servPrecio">Precio</label>
+          <input type="number" id="servPrecio" inputmode="decimal" placeholder="Ej. 25000">
+          <span class="field__error" aria-live="polite"></span>
+        </div>
+
+        <div class="field" id="f-serv-duracion">
+          <label for="servDuracion">Duración (minutos)</label>
+          <input type="number" id="servDuracion" inputmode="numeric" placeholder="Ej. 45">
+          <span class="field__error" aria-live="polite"></span>
+        </div>
+
+        <div class="field" id="f-serv-desc">
+          <label for="servDescripcion">Descripción (opcional)</label>
+          <input type="text" id="servDescripcion" placeholder="Ej. Corte a tijera y máquina" autocomplete="off">
+          <span class="field__error" aria-live="polite"></span>
+        </div>
+
+      </div>
+
+      <fieldset class="icon-field" id="f-serv-icono">
+        <legend class="field__label">Icono</legend>
+        <div class="icon-picker" id="servIconos"></div>
+        <span class="field__error" aria-live="polite"></span>
+      </fieldset>
+
+      <div class="field" id="f-serv-activo">
+        <label class="check">
+          <input type="checkbox" id="servActivo" checked>
+          <span>Activo (se puede reservar)</span>
+        </label>
+        <span class="field__error" aria-live="polite"></span>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" id="serviceFormReset" class="btn btn--ghost btn--sm">Cancelar</button>
+        <button type="submit" id="serviceFormSave" class="btn btn--blue btn--sm" disabled>Agregar servicio</button>
+      </div>
+
+    </form>
+
+    <p id="servicesMessage" role="status" aria-live="polite"></p>
+
+    <div class="table-wrap">
+
+      <table class="table">
+
+        <thead>
+        <tr>
+          <th>Servicio</th>
+          <th>Precio</th>
+          <th>Duración</th>
+          <th>Descripción</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+
+        <tbody id="servicesTbody"></tbody>
+
+      </table>
+
+      <div class="empty" id="servicesEmpty">
+        <strong>Datos pendientes de conexión</strong>
+        Esta pantalla se conectará al backend de Spring Boot.
+      </div>
+
+    </div>
+
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" id="servicesClose">Cerrar</button>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<!-- Plantilla de servicios -->
+<template id="serviceRowTemplate">
+
+  <tr>
+
+    <td data-label="Servicio">
+        <span class="cell-serv">
+          <span class="service__icon" aria-hidden="true"></span>
+          <span></span>
+        </span>
+    </td>
+
+    <td data-label="Precio"></td>
+    <td data-label="Duración"></td>
+    <td data-label="Descripción"></td>
+
+    <td data-label="Estado">
+      <span class="badge"></span>
+    </td>
+
+    <td class="cell-actions">
+      <div class="actions">
+        <button type="button" class="btn btn--blue btn--sm" disabled>Editar</button>
+        <button type="button" class="btn btn--ghost btn--sm" disabled>Activar / Desactivar</button>
+        <button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button>
+      </div>
+    </td>
+
+  </tr>
+
+</template>
+
+<!-- Plantilla de barberos -->
+<template id="barberRowTemplate">
+
+  <tr>
+
+    <td data-label="Nombre"></td>
+    <td data-label="Teléfono"></td>
+    <td data-label="Horario"></td>
+    <td data-label="Acceso"></td>
+
+    <td data-label="Estado">
+      <span class="badge"></span>
+    </td>
+
+    <td class="cell-actions">
+      <div class="actions">
+        <button type="button" class="btn btn--blue btn--sm" disabled>Editar</button>
+        <button type="button" class="btn btn--ghost btn--sm" disabled>Acceso</button>
+        <button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button>
+      </div>
+    </td>
+
+  </tr>
+
+</template>
+
+<!-- Plantilla de vacaciones -->
+<template id="vacationRowTemplate">
+
+  <tr>
+
+    <td data-label="Barbero"></td>
+    <td data-label="Fechas"></td>
+    <td data-label="Motivo"></td>
+
+    <td data-label="Estado">
+      <span class="badge"></span>
+    </td>
+
+    <td class="cell-actions">
+      <div class="actions">
+        <button type="button" class="btn btn--blue btn--sm" disabled>Aprobar</button>
+        <button type="button" class="btn btn--ghost btn--sm" disabled>Rechazar</button>
+        <button type="button" class="btn btn--ghost btn--sm" disabled>Editar</button>
+        <button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Eliminar</button>
+      </div>
+    </td>
+
+  </tr>
+
+</template>
+
+<!-- D-04: Plantilla para las citas reales -->
+<template id="appointmentRowTemplate">
+
+  <tr>
+
+    <td data-label="Cliente"></td>
+    <td data-label="Correo"></td>
+    <td data-label="Servicio"></td>
+    <td data-label="Fecha"></td>
+    <td data-label="Hora"></td>
+
+    <td data-label="Estado">
+      <span class="badge"></span>
+    </td>
+
+    <td class="cell-actions">
+
+      <div class="actions">
+
+        <!-- Se habilita desde reagendamiento-admin.js -->
+        <button type="button" class="btn btn--blue btn--sm" disabled>
+          Reagendar
+        </button>
+
+        <button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>
+          Cancelar
+        </button>
+
+      </div>
+
+    </td>
+
+  </tr>
+
+</template>
+
+<!-- Scripts existentes -->
 <script src="js/iconos.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/servicios-admin.js"></script>
+
+<!-- D-04: Reagendamiento de citas -->
+<script src="js/reagendamiento-admin.js"></script>
+
 </body>
 </html>

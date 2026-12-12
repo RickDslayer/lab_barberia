@@ -1,5 +1,6 @@
 package com.barberiaroyal.barberia.config;
 
+import jakarta.servlet.DispatcherType;
 import java.time.Clock;
 import java.time.ZoneId;
 
@@ -26,10 +27,15 @@ class ConfiguracionLocal {
     }
 
     // Configuración de los permisos de acceso.
+    // Configuración de los permisos de acceso.
     @Bean
     SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
 
         return http.authorizeHttpRequests(reglas -> reglas
+
+                        // Permitir el procesamiento de errores.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR)
+                        .permitAll()
 
                         // Permitir el acceso a los archivos del frontend.
                         .requestMatchers("/", "/index.html",
@@ -38,7 +44,10 @@ class ConfiguracionLocal {
                                 "/error").permitAll()
 
                         // Permitir únicamente al administrador.
-                        .requestMatchers("/api/admin/citas", "/api/admin/servicios", "/api/admin/servicios/**")
+                        .requestMatchers("/api/admin/citas",
+                                "/api/admin/citas/**",
+                                "/api/admin/servicios",
+                                "/api/admin/servicios/**")
                         .hasRole("ADMIN")
 
                         // Permitir únicamente a los barberos.
