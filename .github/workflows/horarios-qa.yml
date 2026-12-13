@@ -45,6 +45,29 @@ jobs:
       - name: Verificar actualización de claves foráneas
         run: |
           docker exec -i ${{ job.services.mysql.id }} mysql -uroot -pqa-only-root barberia_test < database/08_proteger_historial_barberos.sql
+      - name: Verificar FK antiguas con datos sintéticos
+        run: |
+          set -e
+          CID=${{ job.services.mysql.id }}
+          docker exec -i "$CID" mysql -uroot -pqa-only-root <<'SQL'
+          CREATE DATABASE barberia_fk_qa;
+          USE barberia_fk_qa;
+          CREATE TABLE barberos(id BIGINT PRIMARY KEY) ENGINE=InnoDB;
+          CREATE TABLE perfiles(id BIGINT PRIMARY KEY, barbero_id BIGINT, CONSTRAINT qa_perfil FOREIGN KEY(barbero_id) REFERENCES barberos(id) ON DELETE SET NULL) ENGINE=InnoDB;
+          CREATE TABLE horarios_barberos(id BIGINT PRIMARY KEY, barbero_id BIGINT NOT NULL, CONSTRAINT qa_horario FOREIGN KEY(barbero_id) REFERENCES barberos(id) ON DELETE CASCADE) ENGINE=InnoDB;
+          CREATE TABLE vacaciones_barberos(id BIGINT PRIMARY KEY, barbero_id BIGINT NOT NULL, CONSTRAINT qa_vacacion FOREIGN KEY(barbero_id) REFERENCES barberos(id) ON DELETE CASCADE) ENGINE=InnoDB;
+          INSERT INTO barberos VALUES(1);
+          INSERT INTO perfiles VALUES(1,1);
+          INSERT INTO horarios_barberos VALUES(1,1);
+          INSERT INTO vacaciones_barberos VALUES(1,1);
+          SQL
+          docker exec -i "$CID" mysql -uroot -pqa-only-root barberia_fk_qa < database/08_proteger_historial_barberos.sql
+          test "$(docker exec "$CID" mysql -uroot -pqa-only-root -NB -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='barberia_fk_qa' AND DELETE_RULE='RESTRICT'")" = 3
+          if docker exec "$CID" mysql -uroot -pqa-only-root barberia_fk_qa -e "DELETE FROM barberos WHERE id=1"; then
+            echo "ERROR: se permitió eliminar el barbero referenciado"
+            exit 1
+          fi
+          test "$(docker exec "$CID" mysql -uroot -pqa-only-root -NB barberia_fk_qa -e "SELECT (SELECT COUNT(*) FROM perfiles WHERE barbero_id=1)+(SELECT COUNT(*) FROM horarios_barberos WHERE barbero_id=1)+(SELECT COUNT(*) FROM vacaciones_barberos WHERE barbero_id=1)")" = 3
       - name: Versiones y pruebas
         run: |
           java -version
