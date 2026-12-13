@@ -31,7 +31,7 @@ public class ReservaService {
         this.reloj = reloj;
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public ComprobanteDto crear(ReservaRequest datos) {
         String nombre = Objects.toString(datos.nombre(), "").strip().replaceAll("\\s+", " ");
         String correo = Objects.toString(datos.correo(), "").strip().toLowerCase(Locale.ROOT);
@@ -59,6 +59,12 @@ public class ReservaService {
         }
 
         bloqueos.bloquear(fecha);
+        // Fecha -> barbero -> servicios. Serializa con cambios de jornada, acceso y estado.
+        var activos = jdbc.queryForList(
+                "SELECT activo FROM barberos WHERE id = ? FOR UPDATE", Boolean.class, datos.barberoId());
+        if (activos.isEmpty() || !Boolean.TRUE.equals(activos.getFirst())) {
+            throw invalido("El barbero no está disponible para esa fecha y hora.");
+        }
         List<Detalle> detalles = cargarServicios(ids);
         int minutos = 0;
         BigDecimal total = BigDecimal.ZERO;

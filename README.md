@@ -23,6 +23,8 @@ CREATE DATABASE IF NOT EXISTS barberia_test CHARACTER SET utf8mb4;
 
 5. Si tu instalación es anterior a la auditoría de C-01, revisa [database/07_unicidad_servicios.sql](database/07_unicidad_servicios.sql) antes de ejecutarlo una vez sobre cada base existente. No se necesita en bases nuevas. Si hay colisiones, detén la actualización y coordina su resolución; no borres ni renombres registros históricos.
 
+6. Para instalaciones existentes con claves de barbero antiguas, revisar y aplicar [database/08_proteger_historial_barberos.sql](database/08_proteger_historial_barberos.sql) con respaldo, base correcta seleccionada y escrituras detenidas. No ejecutar 01_schema.sql sobre una base existente. Consulta [ISSUE-15.md](ISSUE-15.md) para el contrato, pruebas y reglas de concurrencia.
+
 Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia`. También puedes exportarla en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
 
 Para las pruebas define `MYSQL_TEST_PASSWORD` con la segunda clave y ejecuta `./mvnw test` (Windows: `mvnw.cmd test`). Las pruebas usan la base local `barberia_test` y su propio usuario. Si configuraste otro puerto o usuario de pruebas, define `MYSQL_TEST_PORT` o `MYSQL_TEST_USER`.
@@ -66,4 +68,4 @@ La aplicación solo necesita Spring Boot y el MySQL local: Node, `data/citas.jso
 - **Errores JSON:** toda la API responde los errores como `{"status", "codigo", "mensaje", "errores"}` (`ErroresApi`), incluidos 401/403 de seguridad y los avisos `SIGNAL 45000` de los triggers, que llegan como 409 con su mensaje.
 - **Datos sintéticos:** `src/test/resources/datos/transicion.sql` incluye dos barberos con cuenta, los cuatro estados de cita, una cita multiservicio y otra sin detalle, con observaciones y recordatorios nulos y poblados.
 
-Pendiente de las tareas que siguen abiertas para completar el recorrido sin Internet: reservar dos servicios y comprobante (B-03 a B-06, `submitBtn` y `previewTicket`), configurar jornada (C-02/C-03, `barberFormSave`) y pedir/aprobar vacaciones (C-04/C-05, `vacSave` y `vacFormSave`).
+Pendiente de las tareas que siguen abiertas para completar el recorrido sin Internet: reservar dos servicios y comprobante (B-03 a B-06, `submitBtn` y `previewTicket`), pedir/aprobar vacaciones (C-04/C-05, `vacSave` y `vacFormSave`).

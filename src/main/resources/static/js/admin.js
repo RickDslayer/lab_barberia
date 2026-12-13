@@ -566,3 +566,8 @@ document.addEventListener("servicios:actualizados", function () {
         console.error("Error al actualizar las citas tras un cambio de servicios", error);
     });
 });
+
+// C-02/C-03: refrescar solo después de una escritura administrativa confirmada.
+document.addEventListener("barberia:barberos-actualizados", function () {
+    recargarTablero().catch(error => console.error("Error al recargar agenda tras cambiar barberos", error));
+});

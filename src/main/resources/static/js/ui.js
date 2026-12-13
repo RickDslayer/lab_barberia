@@ -229,10 +229,5 @@
     label.querySelector('.icon-pick__name').textContent=icon.nombre;
     $('servIconos').append(label);
   });
-  // Controles de edición visual. Sin días laborales, límites ni horarios preasignados.
-  if ($('barberHorario')) ['Do','Lu','Ma','Mi','Ju','Vi','Sá'].forEach((day,i) => {
-    const row=document.createElement('div'); row.className='horario-row'; row.dataset.dia=String(i);
-    row.innerHTML='<label class="dia"><input type="checkbox"><span>'+day+'</span></label><input type="text" aria-label="Entrada '+day+'" placeholder="HH:mm"><span class="horario-row__sep">a</span><input type="text" aria-label="Salida '+day+'" placeholder="HH:mm">';
-    $('barberHorario').append(row);
-  });
+  // El editor de jornadas pertenece exclusivamente a barberos-admin.js.
 })();
