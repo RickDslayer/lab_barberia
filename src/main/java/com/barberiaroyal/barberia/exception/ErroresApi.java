@@ -104,6 +104,9 @@ public class ErroresApi extends ResponseEntityExceptionHandler {
                 return responder(409, sql.getMessage(), Map.of());
             }
         }
+        if (e instanceof org.springframework.dao.PessimisticLockingFailureException) {
+            return responder(409, "La operación coincide con otra actualización. Intenta nuevamente.", Map.of());
+        }
         if (e instanceof DataIntegrityViolationException) {
             return responder(409, "Los datos entran en conflicto con un registro existente.", Map.of());
         }
