@@ -81,8 +81,8 @@
               <!-- 1. Servicio -->
               <section class="panel panel--wide" aria-labelledby="t-serv">
                 <h3 class="panel__title" id="t-serv"><span class="step">1</span> Selecciona tus servicios</h3>
-                <p class="hint hint--left" id="servicesHint">Puedes elegir varios: el tiempo de la cita es la suma de todos.</p>
-                <div class="services" id="services" role="group" aria-label="Servicios" aria-describedby="servicesHint"><p class="hint">Catálogo pendiente de conexión.</p></div>
+                <p class="hint hint--left" id="servicesHint" role="status">Cargando servicios…</p>
+                <div class="services" id="services" role="group" aria-label="Servicios" aria-describedby="servicesHint"></div>
                 <p class="field__error" id="err-service" style="display:none" aria-live="polite"></p>
               </section>
 
@@ -189,5 +189,6 @@
 <template id="slotTemplate"><button type="button" class="slot" role="radio" aria-checked="false"></button></template>
 <script src="js/iconos.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/catalogo.js"></script>
 </body>
 </html>

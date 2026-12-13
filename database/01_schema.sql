@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS horarios_barberos (
   hora_inicio  TIME      NOT NULL,
   hora_fin     TIME      NOT NULL,
   activo       BOOLEAN   NOT NULL DEFAULT TRUE,
-  UNIQUE (barbero_id, dia_semana),
+  CONSTRAINT uq_horario_bloque UNIQUE (barbero_id, dia_semana, hora_inicio),
   FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE,
   CHECK (dia_semana BETWEEN 0 AND 6),
   CHECK (hora_inicio < hora_fin)
@@ -451,8 +451,6 @@ ALTER TABLE servicios MODIFY precio DECIMAL(30,12) NOT NULL,
 ALTER TABLE usuarios MODIFY correo VARCHAR(100) NULL, MODIFY contrasena VARCHAR(128) NULL;
 ALTER TABLE perfiles ADD uuid_origen CHAR(36) UNIQUE,
   ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
-ALTER TABLE horarios_barberos DROP INDEX barbero_id,
-  ADD UNIQUE (barbero_id, dia_semana, hora_inicio, hora_fin);
 ALTER TABLE vacaciones_barberos ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
 ALTER TABLE citas MODIFY creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   ADD recordatorio_enviado_en TIMESTAMP(6) NULL, ADD recordatorio_bloqueado_en TIMESTAMP(6) NULL,

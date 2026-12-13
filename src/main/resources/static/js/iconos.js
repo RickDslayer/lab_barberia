@@ -51,3 +51,9 @@ const ICONOS_SERVICIO = [
   { id: 'cup',      nombre: 'Bebida' }
 ];
 
+
+// Si el servicio no tiene un icono del catálogo, se muestran las tijeras.
+function iconoServicio(id) {
+  const existe = ICONOS_SERVICIO.some(icono => icono.id === id);
+  return ICONOS[existe ? id : 'scissors'];
+}
