@@ -17,13 +17,13 @@ public class Servicios {
     @Column(nullable = false, length = 60)
     private String nombre;
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    @Column(nullable = false, precision = 30, scale = 12)
     private BigDecimal precio;
 
     @Column(name = "duracion_minutos", nullable = false)
-    private Integer duracion_minutos;
+    private Integer duracionMinutos;
 
-    @Column(length = 255)
+    @Column(columnDefinition = "TEXT")
     private String descripcion;
 
     @Column(nullable = false)
@@ -40,7 +40,7 @@ public class Servicios {
                      String descripcion, boolean activo, String icono) {
         this.nombre = nombre;
         this.precio = precio;
-        this.duracion_minutos = duracionMinutos;
+        this.duracionMinutos = duracionMinutos;
         this.descripcion = descripcion;
         this.activo = activo;
         this.icono = icono;
@@ -48,7 +48,7 @@ public class Servicios {
 
     public void setNombre(String nombre) { this.nombre = nombre; }
     public void setPrecio(BigDecimal precio) { this.precio = precio; }
-    public void setDuracionMinutos(int minutos) { this.duracion_minutos = minutos; }
+    public void setDuracionMinutos(int minutos) { this.duracionMinutos = minutos; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
     public void setActivo(boolean activo) { this.activo = activo; }
     public void setIcono(String icono) { this.icono = icono; }
@@ -70,7 +70,7 @@ public class Servicios {
     }
 
     public Integer getDuracionMinutos() {
-        return duracion_minutos;
+        return duracionMinutos;
     }
 
     public String getDescripcion() {
