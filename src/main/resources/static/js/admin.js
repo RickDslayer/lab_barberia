@@ -558,3 +558,11 @@ document.addEventListener("barberia:sesion-iniciada", function () {
 
     recargarTablero();
 });
+
+// C-01 (#13): refrescar la agenda cuando cambia el catálogo de servicios.
+document.addEventListener("servicios:actualizados", function () {
+
+    recargarTablero().catch(error => {
+        console.error("Error al actualizar las citas tras un cambio de servicios", error);
+    });
+});
