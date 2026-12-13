@@ -1,12 +1,13 @@
 -- #14/#15. Aplicar con escrituras detenidas, respaldo y base correcta seleccionada.
 -- No elimina filas. Cada ALTER InnoDB es atómico, pero los tres ALTER no forman una transacción.
--- Reutiliza el nombre real de la FK y conserva su regla ON UPDATE.
+-- Identifica el nombre real de la FK, usa un nombre nuevo y conserva ON UPDATE.
 DELIMITER $$
 DROP PROCEDURE IF EXISTS proteger_fk_barbero$$
 CREATE PROCEDURE proteger_fk_barbero(IN tabla VARCHAR(64))
 BEGIN
   DECLARE cantidad INT;
   DECLARE fk VARCHAR(64);
+  DECLARE fk_nueva VARCHAR(64);
   DECLARE regla_borrado VARCHAR(20);
   DECLARE regla_actualizacion VARCHAR(20);
   SELECT COUNT(*), MIN(k.CONSTRAINT_NAME), MIN(r.DELETE_RULE), MIN(r.UPDATE_RULE)
@@ -22,8 +23,10 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='No se encontró una FK inequívoca a barberos; revisar esquema.';
   END IF;
   IF regla_borrado NOT IN ('RESTRICT','NO ACTION') THEN
+    SET fk_nueva = CONCAT('fk_c03_', tabla, '_barbero');
+    IF fk_nueva = fk THEN SET fk_nueva = CONCAT(fk_nueva, '_v2'); END IF;
     SET @ddl = CONCAT('ALTER TABLE `', REPLACE(tabla,'`','``'), '` DROP FOREIGN KEY `',
-      REPLACE(fk,'`','``'), '`, ADD CONSTRAINT `', REPLACE(fk,'`','``'),
+      REPLACE(fk,'`','``'), '`, ADD CONSTRAINT `', REPLACE(fk_nueva,'`','``'),
       '` FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE RESTRICT ON UPDATE ', regla_actualizacion);
     PREPARE instruccion FROM @ddl;
     EXECUTE instruccion;
