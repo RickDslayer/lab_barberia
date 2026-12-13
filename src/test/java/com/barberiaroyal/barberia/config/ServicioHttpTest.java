@@ -93,4 +93,18 @@ class ServicioHttpTest {
         mvc.perform(delete(RUTA + "/7").with(user("barbero").roles("BARBERO")).with(csrf())).andExpect(status().isForbidden());
         verifyNoInteractions(servicio);
     }
+    @Test void conservaPrecioExactoImportadoYValidaEntradaDecimalTextual() throws Exception {
+        var importado = new ServicioResponse(9L, "Importado", new BigDecimal("9999999.000000000001"), 30, null, true, null);
+        when(servicio.listar()).thenReturn(List.of(importado));
+        mvc.perform(get(RUTA).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].precioExacto").value("9999999.000000000001"));
+        when(servicio.crear(any(ServicioDTO.class))).thenReturn(corte);
+        mvc.perform(post(RUTA).with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json")
+                        .content(JSON.replace("25000.00", "\"25000.00\"")))
+                .andExpect(status().isCreated());
+        mvc.perform(put(RUTA + "/9").with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json")
+                        .content(JSON.replace("25000.00", "\"9999999.000000000001\"")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.precio").exists());
+        verify(servicio, never()).editar(eq(9L), any());
+    }
 }

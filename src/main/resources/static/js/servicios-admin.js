@@ -54,7 +54,7 @@
   function edit(s) {
     reset(true); editing = s.id;
     $('serviceFormTitle').textContent = 'Editar servicio'; save.textContent = 'Guardar cambios';
-    $('servNombre').value = s.nombre; $('servPrecio').value = s.precio;
+    $('servNombre').value = s.nombre; $('servPrecio').value = s.precioExacto ?? s.precio;
     $('servDuracion').value = s.duracionMinutos; $('servDescripcion').value = s.descripcion ?? '';
     $('servActivo').checked = s.activo;
     form.querySelectorAll('[name="servIcono"]').forEach(el => el.checked = el.value === (s.icono ?? ''));
@@ -130,7 +130,7 @@
   $('servIconos').insertAdjacentHTML('afterbegin','<label class="icon-pick"><input type="radio" name="servIcono" value="" checked><span class="icon-pick__box">Sin icono</span></label>');
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const body = {nombre:$('servNombre').value, precio:$('servPrecio').value === '' ? null : Number($('servPrecio').value),
+    const body = {nombre:$('servNombre').value, precio:$('servPrecio').value === '' ? null : $('servPrecio').value,
       duracionMinutos:$('servDuracion').value === '' ? null : Number($('servDuracion').value),
       descripcion:$('servDescripcion').value || null, icono:form.querySelector('[name="servIcono"]:checked')?.value || null, activo:$('servActivo').checked};
     const id = editing;

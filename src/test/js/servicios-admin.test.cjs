@@ -34,7 +34,7 @@ function entorno() {
   $('serviceForm').hidden = true;
   $('serviceForm').querySelector = q => q.includes(':checked') ? {value:'scissors'} : new Elemento();
   $('servActivo').checked = true;
-  let rows = [{id:17,nombre:'Corte',precio:10000,duracionMinutos:30,descripcion:null,icono:null,activo:true}];
+  let rows = [{id:17,nombre:'Corte',precio:9999999,precioExacto:'9999999.000000000001',duracionMinutos:30,descripcion:null,icono:null,activo:true}];
   let fallo = null, llamadas = [], eventos = [], confirmaciones = [];
   const responder = (status, data) => ({status,ok:status>=200&&status<300,json:async()=>data});
   const fetch = async (url,options={}) => {
@@ -108,4 +108,15 @@ test('si se guarda pero falla la recarga, informa del éxito y emite el evento',
   e.fail({url:base,method:'GET',red:true}); e.$('serviceForm').fire('submit'); await tick();
   assert.match(e.$('servicesMessage').textContent,/Cambios guardados, pero no se pudo recargar/);
   assert.equal(e.eventos.length,1); assert.equal(e.filas().length,2);
+});
+
+test('la edición transmite el decimal exacto importado sin convertirlo a Number',async()=>{
+  const e=entorno(); await abrir(e);
+  e.$('servicesTbody').children[0].buttons[0].onclick();
+  assert.equal(e.$('servPrecio').value,'9999999.000000000001');
+  e.fail({url:base+'/17',method:'PUT',status:400,data:{mensaje:'Datos inválidos',errores:{precio:'Máximo dos decimales'}}});
+  e.$('serviceForm').fire('submit'); await tick();
+  assert.equal(e.llamadas.find(x=>x.method==='PUT').body.precio,'9999999.000000000001');
+  assert.equal(e.$('f-serv-precio').querySelector('.field__error').textContent,'Máximo dos decimales');
+  assert.equal(e.eventos.length,0);
 });
