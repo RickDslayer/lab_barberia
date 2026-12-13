@@ -1,4 +1,4 @@
-> **Issue #13:** consulta [ISSUE-13.md](ISSUE-13.md) para la configuración manual sin Flyway, variables externas y pruebas de este módulo. Las instrucciones antiguas de Flyway que pudieran aparecer debajo no aplican a esta versión.
+> **Issue #13:** consulta [ISSUE-13.md](ISSUE-13.md) para la configuración manual sin Flyway, variables externas y pruebas de este módulo.
 
 # Barbería Royal — base frontend para Spring Boot
 
@@ -20,6 +20,8 @@ CREATE DATABASE IF NOT EXISTS barberia_test CHARACTER SET utf8mb4;
 2. Ejecuta [database/03_user.sql](database/03_user.sql) para crear los usuarios y guarda las contraseñas aleatorias que devuelva MySQL. Si ya existen, puedes usar sus contraseñas actuales.
 3. Para cargar datos de ejemplo, selecciona `barberia` y ejecuta [database/02_data.sql](database/02_data.sql).
 4. Si tu base ya existía antes de integrar D-04 y B-02, ejecuta con ella seleccionada [database/05_bloqueos_fecha.sql](database/05_bloqueos_fecha.sql) y [database/06_jornadas_partidas.sql](database/06_jornadas_partidas.sql). Las bases nuevas ya los incluyen en `01_schema.sql`. Si la creaste con el esquema anterior de `barberia_royal`, ejecuta antes [database/04_actualizar_acceso.sql](database/04_actualizar_acceso.sql) o crea `barberia` desde cero.
+
+5. Si tu instalación es anterior a la auditoría de C-01, revisa [database/07_unicidad_servicios.sql](database/07_unicidad_servicios.sql) antes de ejecutarlo una vez sobre cada base existente. No se necesita en bases nuevas. Si hay colisiones, detén la actualización y coordina su resolución; no borres ni renombres registros históricos.
 
 Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia`. También puedes exportarla en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
 
