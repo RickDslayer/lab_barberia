@@ -180,4 +180,36 @@ class BarberiaApplicationTests {
         mvc.perform(get("/api/admin/servicios").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    @Transactional
+    @Sql("/datos/catalogo_publico.sql")
+    void reservaVariosServicios(@Autowired MockMvc mvc, @Autowired JdbcTemplate jdbc,
+                                 @Autowired Clock reloj) throws Exception {
+        var lunes = java.time.LocalDate.now(reloj).with(
+                java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        long barbero = jdbc.queryForObject("SELECT @barbero_uno", Long.class);
+        long corte = jdbc.queryForObject("SELECT @corte_catalogo", Long.class);
+        long barba = jdbc.queryForObject("SELECT @barba_catalogo", Long.class);
+        String solicitud = """
+                {"nombre":"Ana Pérez", "correo":" ANA@example.com ", "barberoId":%d,
+                 "fecha":"%s", "hora":"13:00", "servicioIds":[%d,%d,%d]}
+                """.formatted(barbero, lunes, barba, corte, barba);
+
+        var peticion = post("/api/publico/citas")
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .contentType("application/json").content(solicitud);
+        mvc.perform(peticion)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.horaFin").value("14:15"))
+                .andExpect(jsonPath("$.total").value(42000.75))
+                .andExpect(jsonPath("$.servicios.length()").value(2))
+                .andExpect(jsonPath("$.servicios[0].orden").value(1))
+                .andExpect(jsonPath("$.servicios[0].nombre").value("Barba de catálogo"))
+                .andExpect(jsonPath("$.correo").doesNotExist());
+
+        mvc.perform(peticion)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("TURNO_OCUPADO"));
+    }
 }

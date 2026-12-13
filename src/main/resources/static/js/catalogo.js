@@ -11,6 +11,8 @@
   }
 
   function actualizarResumen() {
+    hint.textContent = 'Puedes elegir hasta seis servicios.';
+    document.dispatchEvent(new CustomEvent('serviciosElegidos', { detail: [...seleccion.keys()] }));
     const elegidos = Array.from(seleccion.values());
     const minutos = elegidos.reduce((total, servicio) => total + servicio.duracionMinutos, 0);
     const centavos = elegidos.reduce((total, servicio) => total + Math.round(servicio.precio * 100), 0);
@@ -31,6 +33,10 @@
     tarjeta.addEventListener('click', () => {
       const marcar = !seleccion.has(servicio.id);
       if (marcar) {
+        if (seleccion.size === 6) {
+          hint.textContent = 'Puedes elegir hasta seis servicios.';
+          return;
+        }
         seleccion.set(servicio.id, servicio);
       } else {
         seleccion.delete(servicio.id);
@@ -58,6 +64,15 @@
       hint.textContent = 'No se pudieron cargar los servicios.';
     }
   }
+
+  document.addEventListener('limpiarServicios', () => {
+    seleccion.clear();
+    for (const tarjeta of services.querySelectorAll('.is-selected')) {
+      tarjeta.classList.remove('is-selected');
+      tarjeta.setAttribute('aria-checked', 'false');
+    }
+    actualizarResumen();
+  });
 
   cargarServicios();
 })();

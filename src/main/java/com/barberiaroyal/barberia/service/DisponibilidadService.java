@@ -133,7 +133,7 @@ public class DisponibilidadService {
 
     private boolean ocupado(List<Cita> citas, long barbero, int inicio, int fin) {
         return citas.stream().anyMatch(cita -> cita.barberoId() == barbero
-                && cita.inicio() < fin && inicio < cita.fin());
+                && OcupacionService.seCruzan(inicio, fin, cita.inicio(), cita.fin()));
     }
 
     private String hora(int minutos) {
