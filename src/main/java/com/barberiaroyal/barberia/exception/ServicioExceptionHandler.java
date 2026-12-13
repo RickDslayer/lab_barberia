@@ -1,6 +1,8 @@
 package com.barberiaroyal.barberia.exception;
 import com.barberiaroyal.barberia.controller.ServicioController;
 import com.fasterxml.jackson.databind.JsonMappingException;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -9,10 +11,12 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+// Tiene prioridad sobre el manejador global ErroresApi para el controlador de servicios.
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = ServicioController.class)
 public class ServicioExceptionHandler {
     private ResponseEntity<Map<String,Object>> respuesta(int status, String mensaje, Map<String,String> errores) {
-        return ResponseEntity.status(status).body(Map.of("status", status, "mensaje", mensaje, "errores", errores));
+        return ResponseEntity.status(status).body(ErroresApi.cuerpo(status, mensaje, errores));
     }
     @ExceptionHandler(ServicioNotFoundException.class)
     public ResponseEntity<Map<String,Object>> noEncontrado(ServicioNotFoundException e) {
