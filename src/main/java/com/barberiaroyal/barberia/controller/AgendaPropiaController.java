@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import com.barberiaroyal.barberia.service.CitaPropiaService;
 
 import java.security.Principal;
 import java.time.LocalDate;
@@ -15,11 +16,14 @@ import java.util.Map;
 public class AgendaPropiaController {
 
     private final AgendaPropiaService agendaPropiaService;
+    private final CitaPropiaService citaPropiaService;
 
     public AgendaPropiaController(
-            AgendaPropiaService agendaPropiaService) {
+            AgendaPropiaService agendaPropiaService,
+            CitaPropiaService citaPropiaService) {
 
         this.agendaPropiaService = agendaPropiaService;
+        this.citaPropiaService = citaPropiaService;
     }
 
     @GetMapping
@@ -66,5 +70,14 @@ public class AgendaPropiaController {
                 paginaPendientes,
                 paginaCompletadas,
                 paginaCanceladas);
+    }
+
+    // D-06: Completar una cita del barbero autenticado.
+    @PostMapping("/{id}/finalizacion")
+    public Map<String, Object> completar(
+            @PathVariable("id") Long id,
+            Principal principal) {
+
+        return citaPropiaService.completar(principal, id);
     }
 }

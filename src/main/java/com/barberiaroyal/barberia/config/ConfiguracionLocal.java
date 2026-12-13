@@ -42,7 +42,10 @@ class ConfiguracionLocal {
                         .hasRole("ADMIN")
 
                         // Permitir únicamente a los barberos.
-                        .requestMatchers("/api/barbero/citas")
+                        .requestMatchers(
+                                "/api/barbero/citas",
+                                "/api/barbero/citas/*/finalizacion",
+                                "/api/barbero/csrf")
                         .hasRole("BARBERO")
 
                         // Bloquear las demás peticiones.

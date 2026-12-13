@@ -20,6 +20,9 @@
 
     let numeroSolicitud = 0;
 
+    // D-06: Guardar los IDs de las citas en proceso.
+    const citasEnProceso = new Set();
+
     // Consultar la agenda personal desde Spring Boot.
     async function cargarAgenda() {
 
@@ -223,18 +226,109 @@
         }
 
         // Completar citas corresponde a otra funcionalidad.
+        // D-06: Habilitar el botón para citas operables.
         const botonCompletar = fila.querySelector(".cell-actions button");
 
         if (botonCompletar) {
 
-            botonCompletar.disabled = true;
+            const operable =
+                cita.estado === "pendiente" ||
+                cita.estado === "confirmada";
 
-            botonCompletar.hidden =
-                cita.estado === "completada" ||
-                cita.estado === "cancelada";
+            botonCompletar.hidden = !operable;
+
+            botonCompletar.disabled =
+                !operable || citasEnProceso.has(cita.id);
+
+            botonCompletar.addEventListener("click", function () {
+
+                completarCita(cita.id, botonCompletar);
+            });
         }
 
         tbody.appendChild(fila);
+    }
+
+    // D-06: Completar una cita del barbero autenticado.
+    async function completarCita(id, boton) {
+
+        // 1. Evitar solicitudes repetidas.
+        if (citasEnProceso.has(id)) {
+            return;
+        }
+
+        citasEnProceso.add(id);
+
+        boton.disabled = true;
+        boton.textContent = "Completando...";
+
+        try {
+
+            // 2. Obtener el token CSRF.
+            const respuestaToken = await fetch(
+                "/api/barbero/csrf",
+                {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                }
+            );
+
+            if (!respuestaToken.ok) {
+                throw new Error("No se pudo obtener el token");
+            }
+
+            const csrf = await respuestaToken.json();
+
+            // 3. Enviar la solicitud de finalización.
+            const respuesta = await fetch(
+                "/api/barbero/citas/" + id + "/finalizacion",
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        [csrf.headerName]: csrf.token
+                    }
+                }
+            );
+
+            // 4. Controlar conflictos de concurrencia.
+            if (respuesta.status === 409) {
+
+                alert(
+                    "La cita ya cambió de estado. " +
+                    "Se actualizará la agenda."
+                );
+
+            } else if (respuesta.status === 404) {
+
+                alert("La cita no está disponible.");
+
+            } else if (!respuesta.ok) {
+
+                throw new Error(
+                    "Error HTTP " + respuesta.status
+                );
+
+            } else {
+
+                const resultado = await respuesta.json();
+
+                console.log("Cita completada:", resultado);
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert("No se pudo confirmar la finalización.");
+
+        } finally {
+
+            // 5. Liberar la cita y actualizar la agenda.
+            citasEnProceso.delete(id);
+
+            await cargarAgenda();
+        }
     }
 
     // Crear la paginación independiente de cada grupo.

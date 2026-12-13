@@ -4,6 +4,7 @@ import com.barberiaroyal.barberia.entity.Citas;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Modifying;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -146,4 +147,21 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
     List<AgendaPersonalProjection> consultarAgendaPersonal(
             @Param("ids") List<Long> ids,
             @Param("barberoId") Long barberoId);
+
+    // D-06: Completar únicamente una cita propia y operable.
+    @Modifying
+    @Query(value = "UPDATE citas " +
+            "SET estado = 'completada' " +
+            "WHERE id = :id " +
+            "AND barbero_id = :barberoId " +
+            "AND estado IN ('pendiente', 'confirmada')",
+            nativeQuery = true)
+    int completarCitaPropia(
+            @Param("id") Long id,
+            @Param("barberoId") Long barberoId);
+
+    // D-06: Verificar si la cita pertenece al barbero.
+    boolean existsByIdAndBarberos_Id(
+            Long id,
+            Long barberoId);
 }

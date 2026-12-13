@@ -1,6 +1,6 @@
 package com.barberiaroyal.barberia.service;
 
-import com.barberiaroyal.barberia.repository.AgendaProjection;
+import com.barberiaroyal.barberia.repository.AgendaPersonalProjection;
 import com.barberiaroyal.barberia.repository.CitasRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,15 +96,15 @@ public class AgendaPropiaService {
                         fecha,
                         busqueda);
 
-        List<AgendaProjection> citas = new ArrayList<>();
+        List<AgendaPersonalProjection> citas = new ArrayList<>();
 
         Map<Long, List<String>> serviciosPorCita =
                 new HashMap<>();
 
         if (!ids.isEmpty()) {
 
-            // Consultar las citas del barbero.
-            citas = citasRepository.consultarAgendaPropia(
+            // Consultar las citas sin convertir las horas.
+            citas = citasRepository.consultarAgendaPersonal(
                     ids, barberoId);
 
             // Consultar los servicios asociados.
@@ -118,6 +118,7 @@ public class AgendaPropiaService {
                 String servicio = (String) fila[1];
 
                 if (!serviciosPorCita.containsKey(citaId)) {
+
                     serviciosPorCita.put(
                             citaId, new ArrayList<>());
                 }
@@ -127,12 +128,17 @@ public class AgendaPropiaService {
         }
 
         // 8. Crear las listas de cada grupo.
-        List<AgendaProjection> pendientes = new ArrayList<>();
-        List<AgendaProjection> completadas = new ArrayList<>();
-        List<AgendaProjection> canceladas = new ArrayList<>();
+        List<AgendaPersonalProjection> pendientes =
+                new ArrayList<>();
+
+        List<AgendaPersonalProjection> completadas =
+                new ArrayList<>();
+
+        List<AgendaPersonalProjection> canceladas =
+                new ArrayList<>();
 
         // 9. Agrupar las citas según su estado.
-        for (AgendaProjection cita : citas) {
+        for (AgendaPersonalProjection cita : citas) {
 
             String estado = cita.getEstado();
 
@@ -152,10 +158,13 @@ public class AgendaPropiaService {
         }
 
         // 10. Ordenar cronológicamente las citas.
-        Comparator<AgendaProjection> orden =
-                Comparator.comparing(AgendaProjection::getFecha)
-                        .thenComparing(AgendaProjection::getHoraInicio)
-                        .thenComparing(AgendaProjection::getId);
+        Comparator<AgendaPersonalProjection> orden =
+                Comparator.comparing(
+                                AgendaPersonalProjection::getFecha)
+                        .thenComparing(
+                                AgendaPersonalProjection::getHoraInicio)
+                        .thenComparing(
+                                AgendaPersonalProjection::getId);
 
         pendientes.sort(orden);
         completadas.sort(orden.reversed());
@@ -217,7 +226,7 @@ public class AgendaPropiaService {
 
     // Crear un grupo con su propia paginación.
     private Map<String, Object> crearGrupo(
-            List<AgendaProjection> citas,
+            List<AgendaPersonalProjection> citas,
             int paginaSolicitada,
             Map<Long, List<String>> serviciosPorCita) {
 
@@ -238,7 +247,7 @@ public class AgendaPropiaService {
 
         for (int i = inicio; i < fin; i++) {
 
-            AgendaProjection cita = citas.get(i);
+            AgendaPersonalProjection cita = citas.get(i);
 
             filas.add(convertirCita(cita, serviciosPorCita));
         }
@@ -254,9 +263,9 @@ public class AgendaPropiaService {
         return grupo;
     }
 
-    // Convertir una cita al formato de respuesta de D-01.
+    // Convertir una cita al formato de respuesta de la agenda.
     private Map<String, Object> convertirCita(
-            AgendaProjection cita,
+            AgendaPersonalProjection cita,
             Map<Long, List<String>> serviciosPorCita) {
 
         Map<String, Object> datos = new LinkedHashMap<>();
