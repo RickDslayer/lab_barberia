@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
-import com.barberiaroyal.barberia.dto.servicio.*;
+import com.barberiaroyal.barberia.dto.servicio.ServicioActivoRequest;
+import com.barberiaroyal.barberia.dto.servicio.ServicioDTO;
+import com.barberiaroyal.barberia.dto.servicio.ServicioResponse;
 import com.barberiaroyal.barberia.service.ServicioService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
