@@ -78,6 +78,13 @@ public class ErroresApi extends ResponseEntityExceptionHandler {
         };
     }
 
+    @ExceptionHandler(TurnoOcupadoException.class)
+    public ResponseEntity<Object> ocupado(TurnoOcupadoException error) {
+        var datos = cuerpo(409, error.getMessage(), Map.of());
+        datos.put("codigo", "TURNO_OCUPADO");
+        return ResponseEntity.status(409).body(datos);
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Object> estado(ResponseStatusException e) {
         int status = e.getStatusCode().value();

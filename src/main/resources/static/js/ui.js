@@ -187,13 +187,11 @@
     on(reset,'click', () => { $(form).reset(); toggleForm(form,button,label,false); });
   });
   on('vacFormReset','click', () => $('vacForm').reset());
-  // El calendario sólo representa días del mes. No calcula disponibilidad.
   if ($('calGrid')) {
-    const today = new Date();
-    let month = new Date(today.getFullYear(),today.getMonth(),1);
-    let selected = '';
     const fmt = new Intl.DateTimeFormat('es-CO',{dateStyle:'full'});
-    function renderCalendar() {
+    window.renderCalendar = function (month, dias, selected, elegir) {
+      const mes = month.getFullYear() + '-' + String(month.getMonth()+1).padStart(2, '0');
+      const today = new Date();
       $('calTitle').textContent = month.toLocaleDateString('es-CO',{month:'long',year:'numeric'});
       const grid = $('calGrid');
       grid.replaceChildren();
@@ -204,23 +202,23 @@
       const days = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
       for (let day=1;day<=days;day++) {
         const date = new Date(month.getFullYear(),month.getMonth(),day);
+        const iso = mes + '-' + String(day).padStart(2, '0');
         const label = fmt.format(date);
         const button = document.createElement('button');
         button.type='button'; button.className='cal__day'; button.textContent=day;
         button.setAttribute('aria-label',label);
-        button.setAttribute('aria-pressed',String(selected===label));
+        button.setAttribute('aria-pressed',String(selected===iso));
         button.classList.toggle('is-today',date.toDateString()===today.toDateString());
-        button.classList.toggle('is-selected',selected===label);
+        button.classList.toggle('is-selected',selected===iso);
+        button.dataset.opcion = iso;
+        button.disabled = !dias.includes(iso);
         button.addEventListener('click', () => {
-          selected=label; $('sum-date').textContent=label; renderCalendar();
+          elegir(iso);
           grid.querySelector('.is-selected')?.focus();
         });
         grid.append(button);
       }
-    }
-    on('calPrev','click', () => { month = new Date(month.getFullYear(),month.getMonth()-1,1); renderCalendar(); });
-    on('calNext','click', () => { month = new Date(month.getFullYear(),month.getMonth()+1,1); renderCalendar(); });
-    renderCalendar();
+    };
   }
   // Selector de iconos: catálogo visual, no validación de valores.
   if ($('servIconos')) ICONOS_SERVICIO.forEach(icon => {
@@ -236,14 +234,5 @@
     const row=document.createElement('div'); row.className='horario-row'; row.dataset.dia=String(i);
     row.innerHTML='<label class="dia"><input type="checkbox"><span>'+day+'</span></label><input type="text" aria-label="Entrada '+day+'" placeholder="HH:mm"><span class="horario-row__sep">a</span><input type="text" aria-label="Salida '+day+'" placeholder="HH:mm">';
     $('barberHorario').append(row);
-  });
-  on('previewTicket','click', () => {
-    $('bookingForm').style.display='none';
-    $('confirmCard').classList.add('is-visible');
-    $('confirmCard').focus();
-  });
-  on('newBooking','click', () => {
-    $('confirmCard').classList.remove('is-visible');
-    $('bookingForm').style.display='';
   });
 })();

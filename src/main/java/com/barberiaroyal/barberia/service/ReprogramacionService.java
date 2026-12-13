@@ -8,6 +8,7 @@ import com.barberiaroyal.barberia.dto.cita.HorarioOriginal;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.format.DateTimeParseException;
 
+import com.barberiaroyal.barberia.exception.TurnoOcupadoException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.LocalDateTime;
@@ -23,10 +24,14 @@ public class ReprogramacionService {
     private final CitasRepository citasRepository;
     private final BloqueoFechaService bloqueoFechaService;
 
+    private final OcupacionService ocupacion;
+
     public ReprogramacionService(
+            OcupacionService ocupacion,
             CitasRepository citasRepository,
             BloqueoFechaService bloqueoFechaService) {
 
+        this.ocupacion = ocupacion;
         this.citasRepository = citasRepository;
         this.bloqueoFechaService = bloqueoFechaService;
     }
@@ -134,8 +139,7 @@ public class ReprogramacionService {
             int finOcupado =
                     ((Number) horario[1]).intValue();
 
-            if (inicio < finOcupado &&
-                    fin > inicioOcupado) {
+            if (OcupacionService.seCruzan(inicio, fin, inicioOcupado, finOcupado)) {
                 return true;
             }
         }
@@ -276,16 +280,8 @@ public class ReprogramacionService {
         }
 
         // 10. Consultar nuevamente los horarios ocupados.
-        List<Object[]> ocupados =
-                citasRepository.buscarHorariosOcupadosParaActualizar(
-                        barberoId, fecha, id);
-
-        // 11. Verificar que no exista un cruce.
-        if (hayCruce(inicioNuevo, finNuevo, ocupados)) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "TURNO_OCUPADO");
+        if (ocupacion.hayCruce(barberoId, fecha, inicioNuevo, finNuevo, id)) {
+            throw new TurnoOcupadoException();
         }
 
         // 12. Revalidar el futuro después de esperar los bloqueos.

@@ -260,7 +260,7 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
             "WHERE barbero_id = :barberoId " +
             "AND fecha = :fecha " +
             "AND estado <> 'cancelada' " +
-            "AND id <> :id FOR UPDATE",
+            "AND (:id IS NULL OR id <> :id) FOR UPDATE",
             nativeQuery = true)
     List<Object[]> buscarHorariosOcupadosParaActualizar(
             @Param("barberoId") Long barberoId,
