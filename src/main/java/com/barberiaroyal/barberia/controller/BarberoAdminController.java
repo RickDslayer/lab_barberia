@@ -2,6 +2,7 @@ package com.barberiaroyal.barberia.controller;
 
 import com.barberiaroyal.barberia.dto.barbero.*;
 import com.barberiaroyal.barberia.service.BarberoAdminService;
+import com.barberiaroyal.barberia.service.HorarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -11,7 +12,17 @@ import java.util.List;
 @RequestMapping("/api/admin/barberos")
 public class BarberoAdminController {
     private final BarberoAdminService servicio;
-    public BarberoAdminController(BarberoAdminService servicio) { this.servicio = servicio; }
+    private final HorarioService horarios;
+    public BarberoAdminController(BarberoAdminService servicio, HorarioService horarios) {
+        this.servicio = servicio;
+        this.horarios = horarios;
+    }
+
+    @PutMapping("/{id}/horario")
+    public List<BarberoResponse.Jornada> actualizarHorario(@PathVariable long id,
+            @RequestBody List<DiaHorarioRequest> diasEditados) {
+        return horarios.actualizar(id, diasEditados);
+    }
 
     @GetMapping
     public List<BarberoResponse> listar() { return servicio.listar(); }
