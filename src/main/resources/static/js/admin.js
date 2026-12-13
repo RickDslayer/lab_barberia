@@ -191,8 +191,27 @@ function crearFila(cita) {
         cancelarCita(cita.id, cancelar);
     });
 
+    // D-04: El reagendamiento usa el formulario de reagendamiento-admin.js.
+    reagendar.disabled =
+        !puedeCancelar || citaCancelando !== null;
+
+    reagendar.addEventListener("click", function () {
+
+        if (typeof window.abrirReagendamiento === "function") {
+            window.abrirReagendamiento(cita);
+        }
+    });
+
     // Finalmente, agregamos la fila a la tabla.
     document.getElementById("tbody").appendChild(fila);
+}
+
+// Volver a consultar todos los grupos e indicadores (usado también por D-04).
+async function recargarTablero() {
+
+    gruposActuales = {};
+
+    return cargarCitas(grupoSeleccionado);
 }
 
 // Tarea 3: Cancelar una cita.

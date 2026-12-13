@@ -107,6 +107,11 @@ CREATE TABLE IF NOT EXISTS cita_servicios (
 );
 
 
+-- D-04: una fila por fecha para serializar reagendamientos con SELECT ... FOR UPDATE.
+CREATE TABLE IF NOT EXISTS bloqueos_fecha (
+  fecha DATE PRIMARY KEY
+) ENGINE=InnoDB;
+
 /* =============================================================
    2. REGLAS PARA LAS CITAS (TRIGGERS)
    DELIMITER cambia el "fin de instrucción" a $$ para poder

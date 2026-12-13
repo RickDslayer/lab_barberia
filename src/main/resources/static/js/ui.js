@@ -156,7 +156,12 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') document.querySelectorAll('.modal.is-open').forEach(el => modal(el.id,false));
   });
-  [['openServicesBtn','servicesModal'],['openBarbersBtn','barbersModal'],['previewReschedule','modal']].forEach(([button,id]) => on(button,'click', () => modal(id,true)));
+  [
+    ['openServicesBtn', 'servicesModal'],
+    ['openBarbersBtn', 'barbersModal']
+  ].forEach(([button, id]) =>
+      on(button, 'click', () => modal(id, true))
+  );
   [['servicesClose','servicesModal'],['barbersClose','barbersModal'],['modalCancel','modal']].forEach(([button,id]) => on(button,'click', () => modal(id,false)));
   document.querySelectorAll('.modal-tabs [data-tab]').forEach(button => {
     button.addEventListener('click', () => {

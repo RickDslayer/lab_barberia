@@ -1,7 +1,6 @@
 package com.barberiaroyal.barberia.repository;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 
 public interface AgendaProjection {
 
@@ -9,15 +8,15 @@ public interface AgendaProjection {
 
     LocalDate getFecha();
 
-    LocalTime getHoraInicio();
+    String getHoraInicio();
 
-    LocalTime getHoraFin();
+    String getHoraFin();
 
     String getEstado();
 
     String getNombreCliente();
 
-    String getNombreServicioPrincipal();
-
     String getCorreoCliente();
+
+    String getNombreServicioPrincipal();
 }
