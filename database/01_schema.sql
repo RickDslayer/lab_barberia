@@ -6,6 +6,8 @@ SET SESSION default_storage_engine = InnoDB;
 CREATE TABLE servicios (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(60) NOT NULL,
+    nombre_normalizado VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci
+      GENERATED ALWAYS AS (TRIM(REGEXP_REPLACE(CONVERT(nombre USING utf8mb4), '[[:space:]]+', ' '))) STORED,
     descripcion TEXT,
     precio DECIMAL(19,4) NOT NULL,
     duracion_minutos INT NOT NULL,
@@ -13,6 +15,8 @@ CREATE TABLE servicios (
     creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     icono VARCHAR(20),
     CONSTRAINT uq_servicios_nombre UNIQUE (nombre),
+    CONSTRAINT uq_servicios_nombre_normalizado UNIQUE (nombre_normalizado),
+    CONSTRAINT chk_servicios_nombre_normalizado CHECK (CHAR_LENGTH(nombre_normalizado) BETWEEN 3 AND 60),
     CHECK (CHAR_LENGTH(TRIM(nombre)) BETWEEN 3 AND 60),
     CHECK (precio >= 0 AND precio <= 10000000),
     CHECK (duracion_minutos BETWEEN 5 AND 240),

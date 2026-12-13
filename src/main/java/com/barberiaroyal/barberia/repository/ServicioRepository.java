@@ -17,9 +17,9 @@ public interface ServicioRepository extends JpaRepository<Servicios, Long> {
             """, nativeQuery = true)
     List<ServicioPublicoDTO> listarActivos();
 
-    boolean existsByNombreIgnoreCase(String nombre);
+    boolean existsByNombreNormalizado(String nombre);
 
-    boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Long id);
+    boolean existsByNombreNormalizadoAndIdNot(String nombre, Long id);
 
     @Query(value = "SELECT COUNT(*) FROM cita_servicios WHERE servicio_id = :id", nativeQuery = true )
     long contarDetallesPorServicio(@Param("id") Long id);

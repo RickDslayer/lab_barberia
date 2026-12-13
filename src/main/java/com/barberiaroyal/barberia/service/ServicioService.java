@@ -1,9 +1,13 @@
 package com.barberiaroyal.barberia.service;
 
-import com.barberiaroyal.barberia.dto.servicio.*;
+import com.barberiaroyal.barberia.dto.servicio.ServicioActivoRequest;
+import com.barberiaroyal.barberia.dto.servicio.ServicioDTO;
+import com.barberiaroyal.barberia.dto.servicio.ServicioResponse;
 import com.barberiaroyal.barberia.entity.Servicios;
-import com.barberiaroyal.barberia.exception.*;
-import com.barberiaroyal.barberia.repository.*;
+import com.barberiaroyal.barberia.exception.ServicioConflictException;
+import com.barberiaroyal.barberia.exception.ServicioNotFoundException;
+import com.barberiaroyal.barberia.repository.CitasRepository;
+import com.barberiaroyal.barberia.repository.ServicioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Sort;
@@ -28,7 +32,7 @@ public class ServicioService {
 
     @Transactional
     public ServicioResponse crear(ServicioDTO dto) {
-        if (servicios.existsByNombreIgnoreCase(dto.nombre())) throw duplicado();
+        if (servicios.existsByNombreNormalizado(dto.nombre())) throw duplicado();
         return guardar(new Servicios(dto.nombre(), dto.precio(), dto.duracionMinutos(),
                 dto.descripcion(), dto.activo(), dto.icono()));
     }
@@ -36,7 +40,7 @@ public class ServicioService {
     @Transactional
     public ServicioResponse editar(Long id, ServicioDTO dto) {
         Servicios s = buscar(id);
-        if (servicios.existsByNombreIgnoreCaseAndIdNot(dto.nombre(), id)) throw duplicado();
+        if (servicios.existsByNombreNormalizadoAndIdNot(dto.nombre(), id)) throw duplicado();
         s.setNombre(dto.nombre());
         s.setPrecio(dto.precio());
         s.setDuracionMinutos(dto.duracionMinutos());
