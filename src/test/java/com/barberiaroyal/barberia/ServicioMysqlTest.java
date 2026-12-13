@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
+import java.sql.SQLException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
@@ -85,8 +87,10 @@ class ServicioMysqlTest {
 
     @Test @Transactional void mysqlRechazaNombreNormalizadoDemasiadoCorto() {
         comprobarBase();
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+        var fallo = assertThrows(DataAccessException.class, () -> jdbc.update(
                 "INSERT INTO servicios (nombre,precio,duracion_minutos) VALUES (?,1,30)", "\u00a0\u2003A\u00a0"));
+        var sql = assertInstanceOf(SQLException.class, fallo.getMostSpecificCause());
+        assertEquals(3819, sql.getErrorCode());
     }
 
     @Test @Transactional @Sql("/datos/transicion.sql")
