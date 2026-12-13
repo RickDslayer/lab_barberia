@@ -29,10 +29,11 @@ public class HorarioService {
     @Transactional
     public List<Jornada> actualizar(long barberoId, List<DiaHorarioRequest> diasEditados) {
         // Validar todos los días de entrada antes de cualquier escritura.
-        Map<Integer, Dia> cambios = validar(diasEditados);
+        validarEstructura(diasEditados);
         barberos.bloquear(barberoId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "El barbero no existe."));
         List<Fila> anteriores = horarios.bloquearYLeer(barberoId);
+        Map<Integer, Dia> cambios = validar(diasEditados, anteriores);
 
         boolean activo = cambios.values().stream().anyMatch(Dia::activo)
                 || anteriores.stream().anyMatch(f -> f.dia() >= 1 && f.dia() <= 6
@@ -58,19 +59,36 @@ public class HorarioService {
         return horarios.bloquearYLeer(barberoId).stream().map(Fila::respuesta).toList();
     }
 
-    private static Map<Integer, Dia> validar(List<DiaHorarioRequest> dias) {
+    private static void validarEstructura(List<DiaHorarioRequest> dias) {
         if (dias == null || dias.size() > 6) throw invalido("Envía hasta seis días editables.");
-        Map<Integer, Dia> resultado = new TreeMap<>();
+        Set<Integer> vistos = new HashSet<>();
         for (DiaHorarioRequest dia : dias) {
             if (dia == null || dia.dia() == null || dia.dia() < 1 || dia.dia() > 6
                     || dia.activo() == null || dia.bloques() == null || dia.bloques().isEmpty()
                     || dia.bloques().size() > 48)
                 throw invalido("Cada día de lunes a sábado necesita estado y uno a 48 bloques.");
+            if (!vistos.add(dia.dia())) throw invalido("No se puede repetir un día.");
+            for (var bloque : dia.bloques()) {
+                if (bloque == null || bloque.inicio() == null || bloque.fin() == null)
+                    throw invalido("Bloque inválido.");
+            }
+        }
+    }
+
+    private static Map<Integer, Dia> validar(List<DiaHorarioRequest> dias, List<Fila> anteriores) {
+        Map<Integer, Dia> resultado = new TreeMap<>();
+        for (DiaHorarioRequest dia : dias) {
             List<Bloque> bloques = new ArrayList<>();
             for (var bloque : dia.bloques()) {
-                if (bloque == null) throw invalido("Bloque inválido.");
                 int inicio = minutos(bloque.inicio()), fin = minutos(bloque.fin());
                 if (inicio >= fin) throw invalido("La salida debe ser posterior a la entrada.");
+                // La importación admite minutos distintos de 00/30. Solo se tolera un bloque
+                // fuera de cuadrícula si coincide exactamente con uno ya almacenado.
+                if (inicio % 30 != 0 || fin % 30 != 0) {
+                    boolean historico = anteriores.stream().anyMatch(f -> f.dia() == dia.dia()
+                            && f.inicio().equals(hora(inicio)) && f.fin().equals(hora(fin)));
+                    if (!historico) throw invalido("Los bloques nuevos o modificados deben respetar la media hora.");
+                }
                 bloques.add(new Bloque(inicio, fin));
             }
             bloques.sort(Comparator.comparingInt(Bloque::inicio));
@@ -78,15 +96,14 @@ public class HorarioService {
                 if (bloques.get(i).inicio() < bloques.get(i - 1).fin())
                     throw invalido("Los bloques del día " + dia.dia() + " se superponen.");
             }
-            if (resultado.putIfAbsent(dia.dia(), new Dia(dia.activo(), bloques)) != null)
-                throw invalido("No se puede repetir un día.");
+            resultado.put(dia.dia(), new Dia(dia.activo(), bloques));
         }
         return resultado;
     }
 
     private static int minutos(String valor) {
-        if (valor == null || !valor.matches("(?:[01]\\d|2[0-3]):(?:00|30)|24:00"))
-            throw invalido("Usa horas HH:mm en intervalos de media hora, de 00:00 a 24:00.");
+        if (valor == null || !valor.matches("(?:[01]\\d|2[0-3]):[0-5]\\d|24:00"))
+            throw invalido("Usa horas HH:mm, de 00:00 a 24:00.");
         return Integer.parseInt(valor.substring(0, 2)) * 60 + Integer.parseInt(valor.substring(3));
     }
     private static String hora(int minutos) {
