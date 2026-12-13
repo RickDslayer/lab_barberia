@@ -19,6 +19,7 @@ CREATE DATABASE IF NOT EXISTS barberia_test CHARACTER SET utf8mb4;
 1. Selecciona `barberia` y ejecuta [database/01_schema.sql](database/01_schema.sql). Si vas a ejecutar las pruebas, repite el script con `barberia_test` seleccionada. Ejecuta el esquema una sola vez por base vacía.
 2. Ejecuta [database/03_user.sql](database/03_user.sql) para crear los usuarios y guarda las contraseñas aleatorias que devuelva MySQL. Si ya existen, puedes usar sus contraseñas actuales.
 3. Para cargar datos de ejemplo, selecciona `barberia` y ejecuta [database/02_data.sql](database/02_data.sql).
+4. Si tu base ya existía antes de integrar D-04 y B-02, ejecuta con ella seleccionada [database/05_bloqueos_fecha.sql](database/05_bloqueos_fecha.sql) y [database/06_jornadas_partidas.sql](database/06_jornadas_partidas.sql). Las bases nuevas ya los incluyen en `01_schema.sql`. Si la creaste con el esquema anterior de `barberia_royal`, ejecuta antes [database/04_actualizar_acceso.sql](database/04_actualizar_acceso.sql) o crea `barberia` desde cero.
 
 Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia`. También puedes exportarla en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
 
