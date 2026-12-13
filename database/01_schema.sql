@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS perfiles (
   rol         ENUM('admin', 'barbero') NOT NULL,
   barbero_id  BIGINT       UNIQUE,                    -- vacío para el admin
   FOREIGN KEY (id)         REFERENCES usuarios(id) ON DELETE CASCADE,
-  FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE SET NULL
+  FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE RESTRICT
 );
 
 -- dia_semana: 0 = domingo, 1 = lunes ... 6 = sábado
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS horarios_barberos (
   hora_fin     TIME      NOT NULL,
   activo       BOOLEAN   NOT NULL DEFAULT TRUE,
   CONSTRAINT uq_horario_bloque UNIQUE (barbero_id, dia_semana, hora_inicio),
-  FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE,
+  FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE RESTRICT,
   CHECK (dia_semana BETWEEN 0 AND 6),
   CHECK (hora_inicio < hora_fin)
 );
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS vacaciones_barberos (
   fecha_fin     DATE    NOT NULL,
   motivo        VARCHAR(120),
   estado        ENUM('pendiente', 'aprobado', 'rechazado') NOT NULL DEFAULT 'pendiente',
-  FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE,
+  FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE RESTRICT,
   CHECK (fecha_fin >= fecha_inicio)
 );
 
