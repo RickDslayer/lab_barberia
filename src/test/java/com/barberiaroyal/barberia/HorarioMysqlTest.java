@@ -4,6 +4,15 @@ import com.barberiaroyal.barberia.dto.barbero.DiaHorarioRequest;
 import com.barberiaroyal.barberia.dto.barbero.DiaHorarioRequest.Bloque;
 import com.barberiaroyal.barberia.repository.HorarioRepository;
 import com.barberiaroyal.barberia.service.HorarioService;
+import com.barberiaroyal.barberia.service.ReservaService;
+import com.barberiaroyal.barberia.service.DisponibilidadService;
+import com.barberiaroyal.barberia.service.BarberoAdminService;
+import com.barberiaroyal.barberia.dto.barbero.BarberoRequest;
+import com.barberiaroyal.barberia.dto.cita.ReservaRequest;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.time.*;
+import java.time.temporal.TemporalAdjusters;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,6 +42,11 @@ class HorarioMysqlTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired HorarioService servicio;
     @Autowired MockMvc mvc;
+    @Autowired ReservaService reservas;
+    @Autowired DisponibilidadService disponibilidad;
+    @Autowired BarberoAdminService admin;
+    @Autowired PlatformTransactionManager transacciones;
+    @Autowired Clock reloj;
     @MockitoSpyBean HorarioRepository horarios;
     private Long id;
 
@@ -122,5 +136,78 @@ class HorarioMysqlTest {
         mvc.perform(get("/api/admin/barberos").with(user("qa").roles("ADMIN")))
                 .andExpect(status().isOk());
         assertEquals("24:00:00",estado().get(3).get("fin"));
+    }
+    private LocalDate proximoLunes() {
+        return LocalDate.now(reloj).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+    }
+    private long crearServicio(String nombre, int duracion) {
+        jdbc.update("INSERT INTO servicios(nombre,precio,duracion_minutos) VALUES (?,1000,?)", nombre,duracion);
+        return jdbc.queryForObject("SELECT id FROM servicios WHERE nombre=?",Long.class,nombre);
+    }
+    private boolean disponible(LocalDate fecha,List<Long> servicios,String hora) {
+        return disponibilidad.dia(fecha,servicios).stream().anyMatch(f ->
+                hora.equals(f.inicio()) && f.barberos().stream().anyMatch(b -> b.id()==id));
+    }
+    @Test void disponibilidadRespetaDescansoInactivosYDuracionTotal() {
+        String nombre1="QA15 A "+UUID.randomUUID(), nombre2="QA15 B "+UUID.randomUUID();
+        try {
+            long s1=crearServicio(nombre1,30), s2=crearServicio(nombre2,30);
+            LocalDate fecha=proximoLunes();
+            assertTrue(disponible(fecha,List.of(s1),"11:30"));
+            assertFalse(disponible(fecha,List.of(s1,s2),"11:30"));
+            assertFalse(disponible(fecha,List.of(s1),"12:00"));
+            assertTrue(disponible(fecha,List.of(s1,s2),"14:00"));
+            assertFalse(disponible(fecha.plusDays(1),List.of(s1),"09:00"));
+            admin.editar(id,new BarberoRequest("QA15 desactivado",null,false));
+            assertFalse(disponible(fecha,List.of(s1),"09:00"));
+        } finally {
+            jdbc.update("DELETE FROM servicios WHERE nombre IN (?,?)",nombre1,nombre2);
+        }
+    }
+    @Test void reservaEsperaCambioDeJornadaYRevalida() throws Exception {
+        verificarReservaConcurrente(false);
+    }
+    @Test void reservaEsperaDesactivacionYRevalida() throws Exception {
+        verificarReservaConcurrente(true);
+    }
+    private void verificarReservaConcurrente(boolean desactivar) throws Exception {
+        String nombre="QA15 reserva "+UUID.randomUUID();
+        String correo=UUID.randomUUID()+"@example.test";
+        long servicioId=crearServicio(nombre,30);
+        var cambioEscrito=new CountDownLatch(1);
+        var liberar=new CountDownLatch(1);
+        try (var executor=Executors.newFixedThreadPool(2)) {
+            var cambio=executor.submit(() -> {
+                new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
+                    if(desactivar) admin.editar(id,new BarberoRequest("QA15 inactivo",null,false));
+                    else servicio.actualizar(id,List.of(dia(1,true,"14:00","18:00")));
+                    cambioEscrito.countDown();
+                    try {
+                        if(!liberar.await(15,TimeUnit.SECONDS)) throw new IllegalStateException("Tiempo QA");
+                    } catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}
+                });
+            });
+            try {
+                assertTrue(cambioEscrito.await(10,TimeUnit.SECONDS));
+                var iniciada=new CountDownLatch(1);
+                var reserva=executor.submit(() -> {
+                    iniciada.countDown();
+                    return reservas.crear(new ReservaRequest("Persona Prueba",correo,List.of(servicioId),id,proximoLunes(),"09:00"));
+                });
+                assertTrue(iniciada.await(5,TimeUnit.SECONDS));
+                assertThrows(TimeoutException.class,()->reserva.get(250,TimeUnit.MILLISECONDS));
+                liberar.countDown();
+                cambio.get(20,TimeUnit.SECONDS);
+                var fallo=assertThrows(ExecutionException.class,()->reserva.get(20,TimeUnit.SECONDS));
+                assertInstanceOf(ResponseStatusException.class,fallo.getCause());
+                assertEquals(400,((ResponseStatusException)fallo.getCause()).getStatusCode().value());
+                assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE barbero_id=?",Long.class,id));
+            } finally { liberar.countDown(); }
+        } finally {
+            // Limpieza exclusiva de los datos de esta prueba (también ante regresiones).
+            jdbc.update("DELETE FROM citas WHERE barbero_id=?",id);
+            jdbc.update("DELETE FROM clientes WHERE correo=?",correo);
+            jdbc.update("DELETE FROM servicios WHERE id=?",servicioId);
+        }
     }
 }
