@@ -3,14 +3,13 @@ package com.barberiaroyal.barberia.config;
 import java.time.Clock;
 import java.time.ZoneId;
 
+import com.barberiaroyal.barberia.exception.ErroresApi;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 @Configuration
 class ConfiguracionLocal {
@@ -45,8 +44,12 @@ class ConfiguracionLocal {
 
                         // Bloquear las demás peticiones.
                         .anyRequest().denyAll())
-                .exceptionHandling(errores -> errores.authenticationEntryPoint(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // A-06: 401 y 403 con el mismo formato JSON que el resto de la API.
+                .exceptionHandling(errores -> errores
+                        .authenticationEntryPoint((peticion, respuesta, e) -> ErroresApi.escribir(
+                                respuesta, 401, "Inicia sesión para continuar."))
+                        .accessDeniedHandler((peticion, respuesta, e) -> ErroresApi.escribir(
+                                respuesta, 403, "No tienes permiso para esta operación.")))
                 .build();
     }
 }

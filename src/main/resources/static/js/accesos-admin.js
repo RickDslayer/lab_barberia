@@ -1,4 +1,4 @@
-/* A-05: cuentas y contraseñas de los barberos. Las reglas viven en Spring. */
+/* A-05: cuentas y contraseñas de los barberos. Las reglas viven en Spring; las peticiones usan js/api.js. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -19,29 +19,6 @@
   let accesos = new Map();
   let actual = null;
   let ocupado = false;
-
-  async function pedir(ruta, metodo = 'GET', cuerpo) {
-    const cabeceras = { Accept: 'application/json' };
-    if (metodo !== 'GET') {
-      const token = await fetch('/api/admin/csrf', { credentials: 'same-origin', cache: 'no-store' });
-      if (!token.ok) throw Object.assign(new Error('Inicia sesión como administrador.'), { status: token.status });
-      const { headerName, token: valor } = await token.json();
-      cabeceras[headerName] = valor;
-      cabeceras['Content-Type'] = 'application/json';
-    }
-    const respuesta = await fetch('/api/admin' + ruta, {
-      method: metodo, headers: cabeceras, credentials: 'same-origin', cache: 'no-store',
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)
-    });
-    if (respuesta.status === 204) return null;
-    const datos = await respuesta.json().catch(() => ({}));
-    if (!respuesta.ok) {
-      const mensaje = datos.mensaje || (respuesta.status === 401 || respuesta.status === 403
-        ? 'Acceso exclusivo para administradores.' : 'No se pudo completar la solicitud.');
-      throw Object.assign(new Error(mensaje), { status: respuesta.status, datos });
-    }
-    return datos;
-  }
 
   function avisar(texto, tipo = 'ok') {
     const caja = $('toasts');
@@ -101,7 +78,7 @@
 
   async function cargar() {
     try {
-      const lista = await pedir('/accesos');
+      const lista = await api.get('/api/admin/accesos');
       accesos = new Map(lista.map(acceso => [acceso.barberoId, acceso]));
       pintarFilasBasicas();
       decorar();
@@ -168,16 +145,16 @@
     decorar();
     try {
       if (nueva) {
-        await pedir('/barberos/' + actual.barberoId + '/acceso', 'POST',
+        await api.post('/api/admin/barberos/' + actual.barberoId + '/acceso',
           { correo: valorCorreo, contrasena: clave.value });
         avisar('Acceso creado. Ya puede entrar al panel de barbero.');
       } else {
-        await pedir('/barberos/' + actual.barberoId + '/acceso/contrasena', 'PUT', { contrasena: clave.value });
+        await api.put('/api/admin/barberos/' + actual.barberoId + '/acceso/contrasena', { contrasena: clave.value });
         avisar('Contraseña actualizada.');
       }
       cerrar();
     } catch (error) {
-      Object.entries(error.datos?.errores || {}).forEach(([campo, texto]) => marcarError(campo, texto));
+      Object.entries(error.errores || {}).forEach(([campo, texto]) => marcarError(campo, texto));
       nota.textContent = error.message;
       if (error.status === 409 && /correo/i.test(error.message)) marcarError('correo', error.message);
     } finally {

@@ -55,3 +55,13 @@ El importador usa las mismas variables de usuario, contraseña y puerto que el p
 Con las tablas ya creadas, añade temporalmente el perfil `alta-local` junto con `local` en IntelliJ. Define `BARBERIA_ALTA_CORREO`, `BARBERIA_ALTA_CLAVE` y `BARBERIA_ALTA_NOMBRE` y arranca la aplicación para crear la cuenta inicial de administración. Para habilitar un perfil importado, usa su `BARBERIA_ALTA_UUID` en lugar del nombre, junto con el correo y la clave de esa persona. La operación conserva las credenciales existentes. Retira el perfil de alta y las variables de aprovisionamiento de IntelliJ antes del siguiente arranque.
 
 Las cuentas de este ejercicio usan contraseñas de prueba en texto plano. Para actualizar una base creada con la tarea A-02, ejecuta `database/04_actualizar_acceso.sql` con esa base seleccionada.
+
+## Arranque sin servicios externos (A-06)
+
+La aplicación solo necesita Spring Boot y el MySQL local: Node, `data/citas.json` y Supabase ya no participan en el arranque. Las pantallas consumen únicamente rutas `/api/...` del mismo servidor; `TransicionTests` lo comprueba sobre los archivos estáticos. Las fuentes de Google se cargan sin bloquear el render y, sin Internet, se usan las fuentes de reserva definidas en `css/styles.css`.
+
+- **Adaptador común:** `js/api.js` expone `api.get/post/put/patch/delete`, añade el token CSRF y lanza `api.ApiError` con `status`, `codigo`, `mensaje` y `errores`. Los módulos nuevos deben usarlo en lugar de `fetch` directo.
+- **Errores JSON:** toda la API responde los errores como `{"status", "codigo", "mensaje", "errores"}` (`ErroresApi`), incluidos 401/403 de seguridad y los avisos `SIGNAL 45000` de los triggers, que llegan como 409 con su mensaje.
+- **Datos sintéticos:** `src/test/resources/datos/transicion.sql` incluye dos barberos con cuenta, los cuatro estados de cita, una cita multiservicio y otra sin detalle, con observaciones y recordatorios nulos y poblados.
+
+Pendiente de las tareas que siguen abiertas para completar el recorrido sin Internet: reservar dos servicios y comprobante (B-03 a B-06, `submitBtn` y `previewTicket`), configurar jornada (C-02/C-03, `barberFormSave`) y pedir/aprobar vacaciones (C-04/C-05, `vacSave` y `vacFormSave`).
