@@ -80,7 +80,7 @@
     try {
       const lista = await api.get('/api/admin/accesos');
       accesos = new Map(lista.map(acceso => [acceso.barberoId, acceso]));
-      pintarFilasBasicas();
+      if (!document.getElementById('barberForm')) pintarFilasBasicas();
       decorar();
     } catch (error) {
       avisar('No se pudieron cargar los accesos: ' + error.message, 'error');
@@ -171,5 +171,6 @@
   });
   // Si otro módulo vuelve a dibujar las filas, se completan de nuevo sus accesos.
   new MutationObserver(decorar).observe(tbody, { childList: true });
+  document.addEventListener('barberia:barberos-actualizados', cargar);
   $('openBarbersBtn')?.addEventListener('click', cargar);
 })();
