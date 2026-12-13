@@ -7,35 +7,30 @@
   const base = '/api/admin/servicios';
   const save = $('serviceFormSave');
   const message = $('servicesMessage');
-  let editing = null, authorized = false, busy = false, rows = [];
+  let editing = null, authorized = false, busy = false, loading = false, revision = 0, rows = [], loadError = "";
   const fields = {nombre:'f-serv-nombre', precio:'f-serv-precio', duracionMinutos:'f-serv-duracion', descripcion:'f-serv-desc', icono:'f-serv-icono', activo:'f-serv-activo'};
   function notify(text) { message.textContent = text || ''; }
   function controls() {
-    save.disabled = !authorized || busy;
-    $('newServiceBtn').disabled = !authorized || busy;
-    $('servicesTbody').querySelectorAll('button').forEach(b => b.disabled = !authorized || busy);
+    save.disabled = !authorized || busy || loading;
+    $('newServiceBtn').disabled = !authorized || busy || loading;
+    $('servicesTbody').querySelectorAll('button').forEach(b => b.disabled = !authorized || busy || loading);
   }
   async function request(path = '', method = 'GET', body) {
-    const headers = {Accept:'application/json'};
-    if (method !== 'GET') {
-      const res = await fetch(base + '/csrf', {credentials:'same-origin', cache:'no-store'});
-      if (!res.ok) throw Object.assign(new Error('No se pudo autorizar la operación'), {status:res.status});
-      const token = await res.json();
-      headers[token.headerName] = token.token;
-      headers['Content-Type'] = 'application/json';
+    try {
+      return await window.api[method.toLowerCase()](base + path, body);
+    } catch (error) {
+      // api.js ya traduce errores HTTP y la mayoría de errores de red; el token CSRF
+      // también puede fallar antes de que se realice la petición de escritura.
+      if (error instanceof TypeError) throw new window.api.ApiError(0);
+      throw error;
     }
-    const res = await fetch(base + path, {method, headers, credentials:'same-origin', cache:'no-store', body:body === undefined ? undefined : JSON.stringify(body)});
-    if (res.status === 204) return null;
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.mensaje || (res.status === 401 || res.status === 403 ? 'Acceso exclusivo para administradores' : 'No se pudo completar la solicitud')), {status:res.status, data});
-    return data;
   }
   function errors(error) {
     notify(error.message);
     if (error.status === 401 || error.status === 403) {
-      authorized = false; rows = []; render();
+      authorized = false; rows = []; loadError = error.message; render();
     }
-    Object.entries(error.data?.errores || {}).forEach(([key, value]) => {
+    Object.entries(error.errores || {}).forEach(([key, value]) => {
       const field = $(fields[key]);
       if (field) { field.classList.add('has-error'); field.querySelector('.field__error').textContent = value; }
     });
@@ -68,7 +63,7 @@
   function render() {
     const tbody = $('servicesTbody'); tbody.replaceChildren();
     $('servicesEmpty').hidden = rows.length > 0;
-    $('servicesEmpty').textContent = authorized ? 'No hay servicios registrados.' : 'Inicia sesión como administrador para consultar servicios.';
+    $('servicesEmpty').textContent = loading ? 'Cargando servicios…' : loadError || (authorized ? 'No hay servicios registrados.' : 'Inicia sesión como administrador para consultar servicios.');
     for (const s of rows) {
       const tr = $('serviceRowTemplate').content.firstElementChild.cloneNode(true);
       tr.dataset.id = s.id;
@@ -100,30 +95,46 @@
     controls();
   }
   async function load() {
-    try { rows = await request(); authorized = true; render(); }
-    catch (e) { authorized = false; rows = []; render(); errors(e); }
+    const current = ++revision;
+    loading = true; authorized = false; rows = []; loadError = ''; render();
+    try {
+      const result = await request();
+      if (current !== revision) return false;
+      if (!Array.isArray(result)) throw new Error('Respuesta de catálogo inválida.');
+      rows = result; authorized = true;
+      return true;
+    } catch (error) {
+      if (current !== revision) return false;
+      loadError = error.message; errors(error);
+      return false;
+    } finally {
+      if (current === revision) { loading = false; render(); }
+    }
   }
   async function mutate(action) {
-    if (busy || !authorized) return;
+    if (busy || loading || !authorized) return;
     busy = true; clearErrors(); controls();
     try {
-      await action(); reset(); await load();
-      if (authorized) notify('Cambios guardados.');
+      await action();
+      reset();
+      const refreshed = await load();
+      notify(refreshed ? 'Cambios guardados.' : 'Cambios guardados, pero no se pudo recargar el catálogo: ' + loadError);
       document.dispatchEvent(new CustomEvent('servicios:actualizados'));
-    } catch (e) { errors(e); }
+    } catch (error) { errors(error); }
     finally { busy = false; controls(); }
   }
   $('newServiceBtn').addEventListener('click', () => reset(!form.hidden));
-  $('serviceFormReset').addEventListener('click', () => reset());
-  $('openServicesBtn').addEventListener('click', () => { reset(); load(); });
-  $('servicesClose').addEventListener('click', () => reset());
+  $('serviceFormReset').addEventListener('click', () => { if (!busy) reset(); });
+  $('openServicesBtn').addEventListener('click', () => { if (!busy) { reset(); load(); } });
+  $('servicesClose').addEventListener('click', () => { if (!busy) reset(); });
   $('servIconos').insertAdjacentHTML('afterbegin','<label class="icon-pick"><input type="radio" name="servIcono" value="" checked><span class="icon-pick__box">Sin icono</span></label>');
   form.addEventListener('submit', event => {
     event.preventDefault();
     const body = {nombre:$('servNombre').value, precio:$('servPrecio').value === '' ? null : Number($('servPrecio').value),
       duracionMinutos:$('servDuracion').value === '' ? null : Number($('servDuracion').value),
       descripcion:$('servDescripcion').value || null, icono:form.querySelector('[name="servIcono"]:checked')?.value || null, activo:$('servActivo').checked};
-    mutate(() => request(editing === null ? '' : `/${editing}`, editing === null ? 'POST' : 'PUT', body));
+    const id = editing;
+    mutate(() => request(id === null ? '' : `/${id}`, id === null ? 'POST' : 'PUT', body));
   });
   controls();
 })();
