@@ -1,45 +1,29 @@
--- Barbería Royal | 01: esquema MySQL 8.4
--- Ejecutar manualmente como administrador MySQL (root).
--- Conserva las tablas, restricciones, triggers, procedimientos y vistas del SQL recibido.
--- Referencia provisional: las migraciones Flyway del issue #2 serán el esquema oficial.
--- No ejecutar simultáneamente con otro inicializador de esquema.
--- Reejecutar recrea rutinas, triggers y vistas; IF NOT EXISTS no migra tablas existentes.
-
+-- Esquema de Barbería Royal para MySQL 8.4.
+-- Selecciona barberia o barberia_test y ejecuta una vez sobre la base vacía.
 SET NAMES utf8mb4;
+SET SESSION default_storage_engine = InnoDB;
 
-
-/* =============================================================
-   1. BASE DE DATOS Y TABLAS
-   El orden importa: primero las tablas a las que otras apuntan.
-   ============================================================= */
-CREATE DATABASE IF NOT EXISTS barberia_royal CHARACTER SET utf8mb4;
-USE barberia_royal;
+CREATE TABLE servicios (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(60) NOT NULL,
+    descripcion TEXT,
+    precio DECIMAL(19,4) NOT NULL,
+    duracion_minutos INT NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    icono VARCHAR(20),
+    CONSTRAINT uq_servicios_nombre UNIQUE (nombre),
+    CHECK (CHAR_LENGTH(TRIM(nombre)) BETWEEN 3 AND 60),
+    CHECK (precio >= 0 AND precio <= 10000000),
+    CHECK (duracion_minutos BETWEEN 5 AND 240),
+    CHECK (icono IS NULL OR REGEXP_LIKE(icono, '^[a-z]{2,20}$', 'c'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS barberos (
   id      BIGINT       AUTO_INCREMENT PRIMARY KEY,
   nombre  VARCHAR(80)  NOT NULL,
   activo  BOOLEAN      NOT NULL DEFAULT TRUE
 );
-
-CREATE TABLE IF NOT EXISTS servicios (
-  id                BIGINT         AUTO_INCREMENT PRIMARY KEY,
-  nombre            VARCHAR(60)    NOT NULL,
-  precio            DECIMAL(10,2)  NOT NULL,
-  duracion_minutos  INT            NOT NULL,
-  descripcion       VARCHAR(255),
-  activo            BOOLEAN        NOT NULL DEFAULT TRUE,
-  icono             VARCHAR(20),
-
-  CONSTRAINT uq_servicios_nombre UNIQUE (nombre),
-
-  CHECK (CHAR_LENGTH(TRIM(nombre)) >= 3),
-  CHECK (precio >= 0 AND precio <= 10000000),
-  CHECK (duracion_minutos BETWEEN 5 AND 240),
-  CHECK (icono IS NULL OR REGEXP_LIKE(icono, '^[a-z]{2,20}$', 'c'))
-
-) ENGINE=InnoDB
-  DEFAULT CHARSET=utf8mb4
-  COLLATE=utf8mb4_0900_ai_ci;
 
 
 CREATE TABLE IF NOT EXISTS clientes (
@@ -50,11 +34,11 @@ CREATE TABLE IF NOT EXISTS clientes (
 );
 
 -- Reemplaza a auth.users de Supabase.
--- Aquí NUNCA se guarda la contraseña en texto: solo su hash (bcrypt), que genera el backend.
+-- Credenciales en texto plano para el ejercicio local.
 CREATE TABLE IF NOT EXISTS usuarios (
   id               BIGINT        AUTO_INCREMENT PRIMARY KEY,
   correo           VARCHAR(100)  NOT NULL UNIQUE,
-  contrasena_hash  VARCHAR(100)  NOT NULL,
+  contrasena  VARCHAR(128)  NOT NULL,
   ultimo_ingreso   DATETIME
 );
 
@@ -391,10 +375,10 @@ BEGIN
   SELECT LAST_INSERT_ID() AS solicitud_id;
 END$$
 
--- Crea la cuenta de un barbero. El hash de la contraseña lo genera el backend.
+-- Crea la cuenta de acceso de un barbero para el ejercicio local.
 DROP PROCEDURE IF EXISTS crear_acceso_barbero$$
 CREATE PROCEDURE crear_acceso_barbero(
-  IN p_correo VARCHAR(100), IN p_hash VARCHAR(100), IN p_barbero_id BIGINT
+  IN p_correo VARCHAR(100), IN p_contrasena VARCHAR(128), IN p_barbero_id BIGINT
 )
 BEGIN
   DECLARE v_nombre VARCHAR(80);
@@ -411,7 +395,7 @@ BEGIN
 
   -- Los campos UNIQUE impiden repetir el correo o dar dos cuentas al mismo barbero
   START TRANSACTION;
-  INSERT INTO usuarios (correo, contrasena_hash) VALUES (LOWER(TRIM(p_correo)), p_hash);
+  INSERT INTO usuarios (correo, contrasena) VALUES (LOWER(TRIM(p_correo)), p_contrasena);
   INSERT INTO perfiles (id, nombre, rol, barbero_id)
   VALUES (LAST_INSERT_ID(), v_nombre, 'barbero', p_barbero_id);
   COMMIT;
@@ -452,3 +436,22 @@ SELECT b.id AS barbero_id, b.nombre AS barbero, u.correo, u.ultimo_ingreso,
 FROM barberos b
 LEFT JOIN perfiles p ON p.barbero_id = b.id
 LEFT JOIN usuarios u ON u.id = p.id;
+
+ALTER TABLE barberos ADD telefono TEXT, ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
+ALTER TABLE clientes MODIFY correo VARCHAR(100) NOT NULL, ADD email TEXT,
+  ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  ADD correo_normalizado VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(correo))) STORED UNIQUE;
+ALTER TABLE servicios MODIFY precio DECIMAL(30,12) NOT NULL,
+  MODIFY descripcion TEXT, MODIFY creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
+ALTER TABLE usuarios MODIFY correo VARCHAR(100) NULL, MODIFY contrasena VARCHAR(128) NULL;
+ALTER TABLE perfiles ADD uuid_origen CHAR(36) UNIQUE,
+  ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
+ALTER TABLE horarios_barberos DROP INDEX barbero_id,
+  ADD UNIQUE (barbero_id, dia_semana, hora_inicio, hora_fin);
+ALTER TABLE vacaciones_barberos ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
+ALTER TABLE citas MODIFY creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  ADD recordatorio_enviado_en TIMESTAMP(6) NULL, ADD recordatorio_bloqueado_en TIMESTAMP(6) NULL,
+  ADD CHECK (estado IN ('pendiente','confirmada','completada','cancelada')),
+  ADD CHECK (hora_inicio < hora_fin);
+ALTER TABLE cita_servicios MODIFY precio DECIMAL(30,12) NOT NULL DEFAULT 0,
+  ADD CHECK (precio >= 0), ADD CHECK (duracion_minutos > 0);

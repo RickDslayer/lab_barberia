@@ -31,7 +31,6 @@
         <span></span>
       </button>
       <nav class="nav__links" id="navLinks" aria-label="Navegación Barbero">
-<button type="button" id="previewBack" class="btn btn--ghost btn--sm" hidden>Volver a la vista de acceso</button>
         <span id="barberGreeting" class="user-greeting" style="display:none;">Hola, <strong id="barberNameText">Barbero</strong></span>
         <button id="logoutBtn" class="btn btn--ghost btn--sm" style="display:none;">Cerrar Sesión</button>
         <a href="index.html" class="nav__admin">← Vista Cliente</a>
@@ -104,12 +103,12 @@
                 <span class="field__error" aria-live="polite"></span>
               </div>
 
-              <button type="submit" class="lbtn" disabled title="Pendiente de integración con Spring Boot">
+              <button type="submit" class="lbtn" disabled>
                 <span>Iniciar sesión</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </form>
-<p class="hint">Autenticación pendiente. No ingreses credenciales reales.</p><button type="button" id="previewOpen" class="btn btn--ghost btn--sm preview-control">Ver diseño del panel (sin autenticación)</button>
+<p class="hint" id="loginError" role="alert"></p>
 
           </div>
 
@@ -257,5 +256,6 @@
 <template id="vacationRowTemplate"><tr><td data-label="Fechas"></td><td data-label="Motivo"></td><td data-label="Estado"><span class="badge"></span></td><td class="cell-actions"><div class="actions"><button type="button" class="btn btn--ghost btn--danger btn--sm" disabled>Retirar</button></div></td></tr></template>
 <script src="js/iconos.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/sesion.js"></script>
 </body>
 </html>
