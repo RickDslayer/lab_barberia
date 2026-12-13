@@ -32,7 +32,7 @@ public class ServicioService {
 
     @Transactional
     public ServicioResponse crear(ServicioDTO dto) {
-        if (servicios.existsByNombreIgnoreCase(dto.nombre())) throw duplicado();
+        if (servicios.existsByNombreNormalizado(dto.nombre())) throw duplicado();
         return guardar(new Servicios(dto.nombre(), dto.precio(), dto.duracionMinutos(),
                 dto.descripcion(), dto.activo(), dto.icono()));
     }
@@ -40,7 +40,7 @@ public class ServicioService {
     @Transactional
     public ServicioResponse editar(Long id, ServicioDTO dto) {
         Servicios s = buscar(id);
-        if (servicios.existsByNombreIgnoreCaseAndIdNot(dto.nombre(), id)) throw duplicado();
+        if (servicios.existsByNombreNormalizadoAndIdNot(dto.nombre(), id)) throw duplicado();
         s.setNombre(dto.nombre());
         s.setPrecio(dto.precio());
         s.setDuracionMinutos(dto.duracionMinutos());

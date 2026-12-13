@@ -17,6 +17,10 @@ public class Servicios {
     @Column(nullable = false, length = 60)
     private String nombre;
 
+    // Clave calculada por MySQL: no se modifica el nombre original de las importaciones.
+    @Column(name = "nombre_normalizado", length = 60, insertable = false, updatable = false)
+    private String nombreNormalizado;
+
     @Column(nullable = false, precision = 30, scale = 12)
     private BigDecimal precio;
 

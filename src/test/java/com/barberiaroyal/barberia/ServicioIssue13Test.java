@@ -21,7 +21,7 @@ class ServicioIssue13Test {
     }
     @Test void normalizaNombre() { assertEquals("Corte clásico", dto("  Corte   clásico ").nombre()); }
     @Test void rechazaDuplicado() {
-        when(servicios.existsByNombreIgnoreCase("Corte clásico")).thenReturn(true);
+        when(servicios.existsByNombreNormalizado("Corte clásico")).thenReturn(true);
         assertThrows(ServicioConflictException.class, () -> service.crear(dto("Corte clásico")));
         verify(servicios, never()).saveAndFlush(any());
     }
