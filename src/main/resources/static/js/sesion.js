@@ -24,11 +24,14 @@
       return;
     }
 
+    const nueva = visible && usuario === undefined;
     usuario = visible ? perfil.usuarioId : undefined;
     entrada.style.display = visible ? 'none' : '';
     panel.style.display = visible ? '' : 'none';
     saludo.style.display = salir.style.display = visible ? '' : 'none';
     nombre.textContent = visible ? perfil.nombre : '';
+    // Avisa a los módulos del panel para que carguen sus datos.
+    if (nueva) document.dispatchEvent(new CustomEvent('barberia:sesion-iniciada', { detail: perfil }));
   }
 
   async function consultar() {

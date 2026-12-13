@@ -552,3 +552,9 @@ document.addEventListener(
     "visibilitychange",
     actualizarAutomaticamente
 );
+
+// Cargar el tablero en cuanto sesion.js abre el panel del administrador.
+document.addEventListener("barberia:sesion-iniciada", function () {
+
+    recargarTablero();
+});

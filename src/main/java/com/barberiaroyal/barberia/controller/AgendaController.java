@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -54,27 +53,7 @@ public class AgendaController {
                 grupo, fecha, q, pagina);
     }
 
-    // Tarea 1: Consultar las citas propias del barbero.
-    @GetMapping("/api/barbero/citas")
-    public List<Map<String, Object>> consultarPropia(
-
-            @RequestParam(defaultValue = "1") int pagina,
-
-            @RequestParam(defaultValue = "10") int limite,
-
-            @RequestParam(required = false) String estado,
-
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate fecha,
-
-            Principal principal) {
-
-        String correo = principal.getName();
-
-        return agendaConsultaService.consultarPropia(
-                pagina, limite, estado, fecha, correo);
-    }
+    // D-05: Las citas propias del barbero se consultan en AgendaPropiaController.
 
     // Tarea 3: Cancelar una cita por su ID.
     @PostMapping("/api/admin/citas/{id}/cancelacion")
