@@ -42,6 +42,9 @@ jobs:
       - name: Crear esquema de pruebas aislado
         run: |
           docker exec -i ${{ job.services.mysql.id }} mysql -uroot -pqa-only-root barberia_test < database/01_schema.sql
+      - name: Verificar actualización de claves foráneas
+        run: |
+          docker exec -i ${{ job.services.mysql.id }} mysql -uroot -pqa-only-root barberia_test < database/08_proteger_historial_barberos.sql
       - name: Versiones y pruebas
         run: |
           java -version
@@ -49,7 +52,9 @@ jobs:
           bash mvnw clean test
           bash mvnw verify
       - name: Pruebas de JavaScript
+        if: always()
         run: |
+          npm install --no-save --package-lock=false jsdom@26.1.0
           node --check src/main/resources/static/js/barberos-admin.js
           node --check src/main/resources/static/js/ui.js
           node --check src/main/resources/static/js/admin.js
