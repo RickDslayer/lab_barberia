@@ -330,7 +330,7 @@
 
         </div>
 
-        <div class="horario-edit" id="f-barber-horario">
+        <div class="horario-edit" id="f-barber-horario" hidden>
           <span class="field__label">Horario de atención (cualquier hora, de 0:00 a 24:00)</span>
           <div id="barberHorario"></div>
           <span class="field__error" aria-live="polite"></span>
@@ -343,7 +343,7 @@
 
         <div class="form-actions">
           <button type="button" id="barberFormReset" class="btn btn--ghost btn--sm">Cancelar</button>
-          <button type="submit" id="barberFormSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Agregar barbero</button>
+          <button type="submit" id="barberFormSave" class="btn btn--blue btn--sm">Agregar barbero</button>
         </div>
 
       </form>
@@ -397,8 +397,7 @@
         </table>
 
         <div class="empty" id="barbersEmpty">
-          <strong>Datos pendientes de conexión</strong>
-          Esta pantalla se conectará al backend de Spring Boot.
+          <strong>No hay barberos registrados</strong>
         </div>
 
       </div>
@@ -728,6 +727,7 @@
 <script src="js/servicios-admin.js"></script>
 <!-- A-05: Accesos de los barberos -->
 <script src="js/accesos-admin.js"></script>
+<script src="js/barberos-admin.js"></script>
 <script src="js/sesion.js"></script>
 
 <!-- D-02 y D-03: Tablero y cancelación de citas -->
