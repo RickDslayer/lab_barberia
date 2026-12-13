@@ -1285,3 +1285,15 @@
 .preview-control { margin: .5rem 0; }
 .horario-row input[type="text"] { min-width: 0; width: 100%; color: inherit; background: #1a1a1a; border: 1px solid var(--line-strong, #666); border-radius: 6px; padding: 8px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
+
+/* C-03: bloques independientes, sin cambiar las tarjetas del panel. */
+#barberHorario > [data-dia] { padding: 8px 0; border-bottom: 1px solid var(--line-strong); }
+.horario-resumen { font-size: .82rem; color: var(--muted); }
+#barberHorario .horario-bloques { margin: 6px 0; }
+#barberHorario .horario-bloque { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto; gap: 6px; }
+#barberHorario .horario-bloque input { box-sizing: border-box; }
+#barberHorario .form-note { margin: 8px 0 0; }
+@media (max-width: 420px) {
+  #barberHorario .horario-bloque { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  #barberHorario .horario-bloque button { grid-column: 1 / -1; justify-self: end; }
+}
