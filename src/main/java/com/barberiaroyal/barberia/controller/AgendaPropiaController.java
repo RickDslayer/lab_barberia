@@ -1,0 +1,70 @@
+package com.barberiaroyal.barberia.controller;
+
+import com.barberiaroyal.barberia.service.AgendaPropiaService;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
+import java.time.LocalDate;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/barbero/citas")
+public class AgendaPropiaController {
+
+    private final AgendaPropiaService agendaPropiaService;
+
+    public AgendaPropiaController(
+            AgendaPropiaService agendaPropiaService) {
+
+        this.agendaPropiaService = agendaPropiaService;
+    }
+
+    @GetMapping
+    public Map<String, Object> listar(
+
+            @RequestParam(defaultValue = "hoy")
+            String vista,
+
+            @RequestParam(required = false)
+            String texto,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fecha,
+
+            @RequestParam(defaultValue = "1")
+            int paginaPendientes,
+
+            @RequestParam(defaultValue = "1")
+            int paginaCompletadas,
+
+            @RequestParam(defaultValue = "1")
+            int paginaCanceladas,
+
+            Principal principal) {
+
+        // Comprobar que existe un usuario autenticado.
+        if (principal == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "El usuario no ha iniciado sesión");
+        }
+
+        // Obtener el correo del barbero autenticado.
+        String correo = principal.getName();
+
+        // Consultar únicamente su agenda personal.
+        return agendaPropiaService.listar(
+                correo,
+                vista,
+                texto,
+                fecha,
+                paginaPendientes,
+                paginaCompletadas,
+                paginaCanceladas);
+    }
+}
