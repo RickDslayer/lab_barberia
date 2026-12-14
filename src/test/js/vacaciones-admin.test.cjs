@@ -8,7 +8,7 @@ const v={id:1,barberoId:11,nombreBarbero:'<b>QA</b>',fechaInicio:'2026-12-20',fe
 function entorno(){
   const dom=new JSDOM(readFileSync(root+'admin.html','utf8'),{runScripts:'outside-only',url:'http://localhost:8080/admin.html',pretendToBeVisual:true});
   const w=dom.window,d=w.document,$=id=>d.getElementById(id);
-  let filas=[v],perfil={rol:'admin',usuarioId:1},error=null,demora=null;
+  let filas=[v],perfil={rol:'admin',usuarioId:1},error=null,demora=null,demoraEscritura=null,impacto=0;
   const llamadas=[];
   w.confirm=()=>true;
   const res=(status,data)=>({status,ok:status<400,json:async()=>JSON.parse(JSON.stringify(data))});
@@ -21,10 +21,12 @@ function entorno(){
     if(url===ruta+'/pendientes/conteo'){if(error?.count){error=null;throw Error('red');}return res(200,{pendientes:filas.filter(x=>x.estado==='pendiente').length});}
     if(method==='GET'){if(demora){const p=demora;demora=null;return p;}return res(200,filas);}
     if(op.headers['X-CSRF-TOKEN']!=='qa-'+perfil.usuarioId)return res(403,{mensaje:'CSRF inválido'});
-    if(error){const e=error;error=null;return res(e.status,e);}
-    if(method==='POST'){filas=[...filas,{...v,...body,id:2}];return res(201,filas.at(-1));}
-    if(method==='PUT'){filas=filas.map(x=>x.id===1?{...x,...body}:x);return res(200,filas[0]);}
-    if(method==='PATCH'){filas=filas.map(x=>x.id===1?{...x,estado:body.estado}:x);return res(200,filas[0]);}
+    if(error && !error.count){const e=error;error=null;return res(e.status,e);}
+    if(demoraEscritura){const p=demoraEscritura;demoraEscritura=null;return p;}
+    const escritura=x=>({...x,citasAfectadas:x.estado==='aprobado'?impacto:null});
+    if(method==='POST'){filas=[...filas,{...v,...body,id:2}];return res(201,escritura(filas.at(-1)));}
+    if(method==='PUT'){filas=filas.map(x=>x.id===1?{...x,...body}:x);return res(200,escritura(filas[0]));}
+    if(method==='PATCH'){filas=filas.map(x=>x.id===1?{...x,estado:body.estado}:x);return res(200,escritura(filas[0]));}
     if(method==='DELETE'){filas=[];return res(204,null);}
     throw Error(url);
   };
@@ -32,7 +34,7 @@ function entorno(){
   return {w,d,$,llamadas,res,close:()=>w.close(),iniciar:()=>d.dispatchEvent(new w.CustomEvent('barberia:sesion-iniciada',{detail:perfil})),
     verificar:()=>d.dispatchEvent(new w.CustomEvent('barberia:sesion-verificada',{detail:perfil})),
     salir:()=>d.dispatchEvent(new w.Event('barberia:sesion-invalidada')),
-    enviar:()=>$('vacForm').dispatchEvent(new w.Event('submit',{cancelable:true})),perfil:p=>{perfil=p;},fallar:e=>{error=e;},demorar:p=>{demora=p;}};
+    enviar:()=>$('vacForm').dispatchEvent(new w.Event('submit',{cancelable:true})),perfil:p=>{perfil=p;},fallar:e=>{error=e;},demorar:p=>{demora=p;},impacto:n=>{impacto=n;},demorarEscritura:p=>{demoraEscritura=p;}};
 }
 test('lista segura, selector, estado esperado, contador y edición',async()=>{
   const e=entorno();try{
@@ -77,5 +79,70 @@ test('sesión antigua no escribe con token de nuevo administrador',async()=>{
     assert.equal(e.llamadas.filter(x=>x.method==='PATCH').length,0);
     assert.equal(e.llamadas.filter(x=>x.url==='/api/sesion/csrf').length,1);
     assert.equal(e.$('vacTbody').children.length,0);
+  }finally{e.close();}
+});
+
+test('impacto real de la respuesta en PATCH, POST y PUT; no hay consultas de citas',async()=>{
+  const e=entorno();try{
+    e.iniciar();await tick();
+    e.impacto(1);
+    e.$('vacTbody').querySelectorAll('button')[0].click();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/Hay 1 cita activa/);
+    assert.equal(e.$('openBarbersBtn').textContent,'Gestionar barberos');
+    e.verificar();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/Hay 1 cita activa/);
+    e.impacto(3);
+    e.$('vacTbody').querySelectorAll('button')[2].click();e.enviar();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/Hay 3 citas activas/);
+    e.impacto(0);
+    e.$('vacBarbero').value='12';e.$('vacInicio').value='2026-12-20';e.$('vacFin').value='2026-12-27';e.$('vacEstado').value='aprobado';
+    e.enviar();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/No hay citas afectadas/);
+    e.$('vacTbody').querySelectorAll('button')[1].click();await tick();
+    assert.doesNotMatch(e.$('vacAdminMensaje').textContent,/citas afectadas|citas? activas?/);
+    assert.ok(e.llamadas.every(x=>[ruta,ruta+'/pendientes/conteo','/api/sesion','/api/sesion/csrf','/api/admin/barberos',ruta+'/1',ruta+'/1/estado'].includes(x.url)));
+    assert.equal(e.llamadas.filter(x=>x.method!=='GET').length,4);
+  }finally{e.close();}
+});
+test('un conflicto no presenta impacto y una sesión invalidada limpia el aviso',async()=>{
+  const e=entorno();try{
+    e.iniciar();await tick();e.impacto(2);
+    e.fallar({status:409,mensaje:'Solicitud modificada'});
+    e.$('vacTbody').querySelectorAll('button')[0].click();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/Solicitud modificada/);
+    assert.doesNotMatch(e.$('vacAdminMensaje').textContent,/citas activas/);
+    e.$('vacTbody').querySelectorAll('button')[0].click();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/Hay 2 citas activas/);
+    e.salir();assert.equal(e.$('vacAdminMensaje').textContent,'');
+  }finally{e.close();}
+});
+
+test('respuesta de aprobación tardía no reaparece al invalidar sesión',async()=>{
+  const e=entorno();try{
+    e.iniciar();await tick();
+    let resolver;
+    e.demorarEscritura(new Promise(r=>{resolver=r;}));
+    e.$('vacTbody').querySelectorAll('button')[0].click();await tick();
+    assert.equal(e.llamadas.filter(x=>x.method==='PATCH').length,1);
+    e.salir();
+    resolver(e.res(200,{...v,estado:'aprobado',citasAfectadas:3}));
+    await tick();
+    assert.equal(e.$('vacAdminMensaje').textContent,'');
+    assert.equal(e.$('vacTbody').children.length,0);
+    assert.equal(e.$('vacFormSave').disabled,true);
+  }finally{e.close();}
+});
+test('alta pendiente no muestra impacto y una recarga fallida conserva el aviso aprobado',async()=>{
+  const e=entorno();try{
+    e.iniciar();await tick();
+    e.$('vacBarbero').value='12';e.$('vacInicio').value='2026-12-20';e.$('vacFin').value='2026-12-27';e.$('vacEstado').value='pendiente';
+    e.enviar();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/registradas/);
+    assert.doesNotMatch(e.$('vacAdminMensaje').textContent,/citas/);
+    e.impacto(2);
+    e.fallar({count:true});
+    e.$('vacTbody').querySelectorAll('button')[0].click();await tick();
+    assert.match(e.$('vacAdminMensaje').textContent,/Hay 2 citas activas/);
+    assert.equal(e.$('openBarbersBtn').title,'Conteo no disponible');
   }finally{e.close();}
 });

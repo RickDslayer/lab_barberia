@@ -141,6 +141,12 @@
     $('vacFormTitle').textContent = 'Editar vacaciones';
     save.textContent = 'Guardar cambios'; reset.hidden = false;
   }
+  function warnCitas(cantidad) {
+    if (!Number.isSafeInteger(cantidad) || cantidad < 0) return 'No se pudo obtener el conteo de citas afectadas.';
+    if (cantidad === 0) return 'No hay citas afectadas.';
+    if (cantidad === 1) return 'Hay 1 cita activa dentro de este intervalo que requiere revisión desde la agenda administrativa.';
+    return 'Hay ' + cantidad + ' citas activas dentro de este intervalo. Revísalas desde la agenda administrativa.';
+  }
   async function mutar(operacion, texto) {
     const s = sesion;
     if (!vigente(s) || ocupado || !s.token) return;
@@ -148,10 +154,14 @@
     try {
       if (s.lectura) await s.lectura;
       if (!vigente(s) || !await verificar(s)) return;
-      await operacion(opciones(s));
+      const resultado = await operacion(opciones(s));
       if (!vigente(s) || !await verificar(s)) return;
-      limpiar(); avisar(texto);
+      const exito = resultado?.estado === 'aprobado' ? texto + ' ' + warnCitas(resultado.citasAfectadas) : texto;
+      limpiar(); avisar(exito);
       await cargar(s,true);
+      // Un fallo al refrescar no convierte una escritura confirmada en una operación fallida.
+      // Si se invalidó la sesión, no restaurar datos de la sesión anterior.
+      if (vigente(s) && mensaje.textContent !== exito) avisar(exito + ' ' + mensaje.textContent);
     } catch(e) {
       fallo(s,e);
       if (vigente(s) && (e.status === 409 || e.status === 404)) {

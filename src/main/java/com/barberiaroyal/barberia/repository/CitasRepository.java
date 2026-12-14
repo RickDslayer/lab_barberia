@@ -12,6 +12,16 @@ import java.util.List;
 
 public interface CitasRepository extends JpaRepository<Citas, Long> {
 
+    // #18: contar cabeceras, no detalles multiservicio. Ambos extremos son inclusivos.
+    @Query(value = """
+            SELECT COUNT(*) FROM citas
+            WHERE barbero_id = :barberoId AND fecha BETWEEN :inicio AND :fin
+              AND estado IN ('pendiente', 'confirmada')
+            """, nativeQuery = true)
+    long contarAfectadasPorVacaciones(@Param("barberoId") long barberoId,
+            @Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin);
+
+
     // Buscar los IDs de las citas aplicando filtros y paginación.
     @Query(value = "SELECT id FROM citas " +
             "WHERE (:estado IS NULL OR estado = :estado) " +

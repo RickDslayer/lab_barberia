@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/15-jornadas-semanales, feature/16-vacaciones-propias, feature/17-vacaciones-admin]
+    branches: [main, feature/15-jornadas-semanales, feature/16-vacaciones-propias, feature/17-vacaciones-admin, feature/18-impacto-vacaciones]
 permissions:
   contents: read
 jobs:

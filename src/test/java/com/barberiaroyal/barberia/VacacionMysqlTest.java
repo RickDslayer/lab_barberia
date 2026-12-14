@@ -39,6 +39,8 @@ class VacacionMysqlTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired VacacionPropiaService servicio;
     @Autowired VacacionAdminService admin;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    com.barberiaroyal.barberia.service.ImpactoVacacionesService impacto;
     @Autowired ReservaService reservas;
     @Autowired BarberoRepository barberos;
     @Autowired DisponibilidadRepository disponibilidad;
@@ -315,7 +317,7 @@ class VacacionMysqlTest {
         var plantilla=new TransactionTemplate(tx);
         plantilla.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
         assertThrows(IllegalStateException.class,()->plantilla.executeWithoutResult(s->{
-            admin.guardar(null,datos(b,0,0,null,"pendiente",null));
+            admin.guardar(null,datos(b,0,0,null,"aprobado",null));
             throw new IllegalStateException("Fallo sintético después de insertar");
         }));
         assertEquals(base,admin.pendientes());
@@ -334,10 +336,12 @@ class VacacionMysqlTest {
             jdbc.update("INSERT INTO horarios_barberos(barbero_id,dia_semana,hora_inicio,hora_fin,activo) VALUES (?,?,'09:00','19:00',1)",b,turno.getDayOfWeek().getValue());
             var v=admin.guardar(null,new VacacionAdminRequest(b,turno,turno,null,"pendiente",null));
             var solicitud=new ReservaRequest("Cliente Prueba",correo,List.of(sid),b,turno,"10:00");
-            var resultado=carrera(()->admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","aprobado",null)),()->reservas.crear(solicitud));
+            var afectadas = new java.util.concurrent.atomic.AtomicReference<Long>();
+            var resultado=carrera(()->afectadas.set(admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","aprobado",null)).citasAfectadas()),()->reservas.crear(solicitud));
             assertEquals(200,resultado.getFirst());
             long citas=jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE barbero_id=?",Long.class,b);
             assertEquals(resultado.getLast()==200?1L:0L,citas);
+            assertEquals(citas,afectadas.get());
             assertEquals("aprobado",servicio.listar(a()).getFirst().estado());
             assertThrows(ResponseStatusException.class,()->reservas.crear(solicitud));
             assertEquals(citas,jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE barbero_id=?",Long.class,b));
@@ -394,5 +398,144 @@ class VacacionMysqlTest {
         mvc.perform(delete("/api/sesion").session(sesionAdmin).with(csrf())).andExpect(status().isNoContent());
         assertTrue(sesionAdmin.isInvalid());
         mvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
+    }
+
+    @Test void impactoInclusivoMultiservicioRespuestaHttpYConservacion() throws Exception {
+        long b = ids.getFirst(), otro = ids.getLast();
+        dia = dia.with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+        String correo = UUID.randomUUID()+"@example.test";
+        String nombre1 = "QA18 A "+UUID.randomUUID(), nombre2 = "QA18 B "+UUID.randomUUID();
+        jdbc.update("INSERT INTO clientes(nombre,correo) VALUES ('Cliente QA',?)",correo);
+        long cliente=jdbc.queryForObject("SELECT id FROM clientes WHERE correo=?",Long.class,correo);
+        jdbc.update("INSERT INTO servicios(nombre,precio,duracion_minutos) VALUES (?,10.50,30),(?,20.75,30)",nombre1,nombre2);
+        long s1=jdbc.queryForObject("SELECT id FROM servicios WHERE nombre=?",Long.class,nombre1);
+        long s2=jdbc.queryForObject("SELECT id FROM servicios WHERE nombre=?",Long.class,nombre2);
+        try {
+            for (long id : ids) for (int d=0;d<7;d++) {
+                jdbc.update("INSERT INTO horarios_barberos(barbero_id,dia_semana,hora_inicio,hora_fin,activo) VALUES (?,?,'09:00','19:00',1)",id,d);
+            }
+            for (Object[] caso : List.of(
+                    new Object[]{b,-1,"pendiente"}, new Object[]{b,0,"pendiente"},
+                    new Object[]{b,1,"cancelada"}, new Object[]{otro,2,"confirmada"},
+                    new Object[]{b,3,"completada"}, new Object[]{b,4,"confirmada"},
+                    new Object[]{b,5,"pendiente"})) {
+                jdbc.update("""
+                        INSERT INTO citas(cliente_id,barbero_id,servicio_id,fecha,hora_inicio,hora_fin,estado,
+                            observaciones,recordatorio_enviado_en,recordatorio_bloqueado_en)
+                        VALUES (?,?,?,?,'10:00','11:00',?,'QA conservar',CURRENT_TIMESTAMP(6),CURRENT_TIMESTAMP(6))
+                        """,cliente,caso[0],s1,dia.plusDays((int)caso[1]),caso[2]);
+                long cid=jdbc.queryForObject("SELECT id FROM citas WHERE cliente_id=? AND barbero_id=? AND fecha=?",
+                        Long.class,cliente,caso[0],dia.plusDays((int)caso[1]));
+                jdbc.update("INSERT INTO cita_servicios(cita_id,servicio_id,orden,precio,duracion_minutos) VALUES (?,?,1,10.50,30)",cid,s1);
+                if ((int)caso[1]==0)
+                    jdbc.update("INSERT INTO cita_servicios(cita_id,servicio_id,orden,precio,duracion_minutos) VALUES (?,?,2,20.75,30)",cid,s2);
+            }
+            var antes=jdbc.queryForList("SELECT * FROM citas WHERE cliente_id=? ORDER BY id",cliente);
+            var detalles=jdbc.queryForList("SELECT cs.* FROM cita_servicios cs JOIN citas c ON c.id=cs.cita_id WHERE c.cliente_id=? ORDER BY cs.cita_id,cs.orden",cliente);
+            assertEquals(7,antes.size()); assertEquals(8,detalles.size());
+            assertEquals(2L,impacto.contar(b,dia,dia.plusDays(4)));
+            assertEquals(1L,impacto.contar(b,dia,dia));
+            assertEquals(1L,impacto.contar(b,dia.plusDays(4),dia.plusDays(4)));
+            assertEquals(0L,impacto.contar(b,dia.plusDays(1),dia.plusDays(3)));
+            assertEquals(1L,impacto.contar(otro,dia,dia.plusDays(4)));
+
+            var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+            String alta=mapper.writeValueAsString(datos(b,0,4,"QA motivo reservado","aprobado",null));
+            var respuesta=mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf())
+                    .contentType("application/json").content(alta)).andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.estado").value("aprobado"))
+                    .andExpect(jsonPath("$.citasAfectadas").value(2))
+                    .andExpect(jsonPath("$.version").isString()).andReturn().getResponse().getContentAsString();
+            long id=mapper.readTree(respuesta).path("id").asLong();
+            var original=admin.listar().stream().filter(x->x.id()==id).findFirst().orElseThrow();
+            assertNull(original.citasAfectadas());
+            assertEquals(original.version(),mapper.readTree(respuesta).path("version").asText());
+
+            // La consulta pública no devuelve ni motivo ni conteo; el otro barbero sigue apto.
+            for (LocalDate fecha : List.of(dia,dia.plusDays(4))) {
+                String publico=mvc.perform(get("/api/publico/disponibilidad").param("fecha",fecha.toString()))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertFalse(publico.contains("QA motivo reservado"));
+                assertFalse(publico.contains("citasAfectadas"));
+                var candidatos=mapper.readTree(publico).findValues("barberos").stream()
+                        .flatMap(n->java.util.stream.StreamSupport.stream(n.spliterator(),false))
+                        .map(n->n.path("id").asLong()).toList();
+                assertFalse(candidatos.contains(b)); assertTrue(candidatos.contains(otro));
+            }
+
+            mvc.perform(put(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())
+                    .contentType("application/json").content(mapper.writeValueAsString(datos(otro,2,2,"movida","aprobado",original.conCitasAfectadas(999)))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.citasAfectadas").value(1))
+                    .andExpect(jsonPath("$.barberoId").value((int)otro))
+                    .andExpect(jsonPath("$.fechaInicio").value(dia.plusDays(2).toString()))
+                    .andExpect(jsonPath("$.fechaFin").value(dia.plusDays(2).toString()));
+            var pendiente=admin.guardar(null,datos(b,0,4,null,"pendiente",null));
+            assertNull(pendiente.citasAfectadas());
+            String decision=mapper.writeValueAsString(new VacacionEstadoRequest("pendiente","aprobado",pendiente));
+            mvc.perform(patch(ADMIN+"/"+pendiente.id()+"/estado").with(user("admin").roles("ADMIN")).with(csrf())
+                    .contentType("application/json").content(decision))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.citasAfectadas").value(2));
+            mvc.perform(patch(ADMIN+"/"+pendiente.id()+"/estado").with(user("admin").roles("ADMIN")).with(csrf())
+                    .contentType("application/json").content(decision))
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.citasAfectadas").doesNotExist());
+            assertEquals(0L,admin.guardar(null,datos(b,10,10,null,"aprobado",null)).citasAfectadas());
+            assertNull(admin.resolver(pendiente.id(),new VacacionEstadoRequest("aprobado","rechazado",null)).citasAfectadas());
+            assertEquals(antes,jdbc.queryForList("SELECT * FROM citas WHERE cliente_id=? ORDER BY id",cliente));
+            assertEquals(detalles,jdbc.queryForList("SELECT cs.* FROM cita_servicios cs JOIN citas c ON c.id=cs.cita_id WHERE c.cliente_id=? ORDER BY cs.cita_id,cs.orden",cliente));
+        } finally {
+            jdbc.update("DELETE FROM cita_servicios WHERE cita_id IN (SELECT id FROM citas WHERE cliente_id=?)",cliente);
+            jdbc.update("DELETE FROM citas WHERE cliente_id=?",cliente);
+            jdbc.update("DELETE FROM clientes WHERE id=?",cliente);
+            jdbc.update("DELETE FROM servicios WHERE id IN (?,?)",s1,s2);
+            for(long id:ids) jdbc.update("DELETE FROM horarios_barberos WHERE barbero_id=?",id);
+        }
+    }
+
+    @Test void falloDeConteoRevierteAltaEdicionYDecision() {
+        long b=ids.getFirst(), base=admin.pendientes();
+        var pendiente=admin.guardar(null,datos(b,0,0,null,"pendiente",null));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DataRetrievalFailureException("Fallo sintético del conteo"))
+                .when(impacto).contar(org.mockito.ArgumentMatchers.eq(b),
+                        org.mockito.ArgumentMatchers.any(LocalDate.class),org.mockito.ArgumentMatchers.any(LocalDate.class));
+        assertThrows(org.springframework.dao.DataRetrievalFailureException.class,
+                ()->admin.guardar(null,datos(b,2,2,null,"aprobado",null)));
+        assertThrows(org.springframework.dao.DataRetrievalFailureException.class,
+                ()->admin.guardar(pendiente.id(),datos(b,1,1,"no persistir","aprobado",pendiente)));
+        assertThrows(org.springframework.dao.DataRetrievalFailureException.class,
+                ()->admin.resolver(pendiente.id(),new VacacionEstadoRequest("pendiente","aprobado",pendiente)));
+        var filas=servicio.listar(a());
+        assertEquals(1,filas.size());
+        assertEquals(pendiente.id(),filas.getFirst().id());
+        assertEquals("pendiente",filas.getFirst().estado());
+        assertEquals(dia,filas.getFirst().fechaInicio());
+        assertNull(filas.getFirst().motivo());
+        assertEquals(pendiente.creadoEn(),filas.getFirst().creadoEn());
+        assertEquals(base+1,admin.pendientes());
+    }
+
+    @Test void reservaAntesDeAprobarCuentaYAprobacionAntesDeReservarBloquea() {
+        long b=ids.getFirst();
+        LocalDate lunes=dia.with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+        LocalDate martes=lunes.plusDays(1);
+        String nombreServicio="QA18 orden "+UUID.randomUUID(), correo=UUID.randomUUID()+"@example.test";
+        jdbc.update("INSERT INTO servicios(nombre,precio,duracion_minutos) VALUES (?,10,30)",nombreServicio);
+        long sid=jdbc.queryForObject("SELECT id FROM servicios WHERE nombre=?",Long.class,nombreServicio);
+        try {
+            for(int d:List.of(1,2)) jdbc.update("INSERT INTO horarios_barberos(barbero_id,dia_semana,hora_inicio,hora_fin,activo) VALUES (?,?,'09:00','19:00',1)",b,d);
+            var v=admin.guardar(null,new VacacionAdminRequest(b,lunes,lunes,null,"pendiente",null));
+            var primera=new ReservaRequest("Cliente Prueba",correo,List.of(sid),b,lunes,"10:00");
+            reservas.crear(primera);
+            assertEquals(1L,admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","aprobado",v)).citasAfectadas());
+            assertEquals(0L,admin.guardar(null,new VacacionAdminRequest(b,martes,martes,null,"aprobado",null)).citasAfectadas());
+            var segunda=new ReservaRequest("Cliente Prueba",correo,List.of(sid),b,martes,"10:00");
+            assertThrows(ResponseStatusException.class,()->reservas.crear(segunda));
+            assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE barbero_id=?",Long.class,b));
+        } finally {
+            jdbc.update("DELETE FROM cita_servicios WHERE cita_id IN (SELECT id FROM citas WHERE barbero_id=?)",b);
+            jdbc.update("DELETE FROM citas WHERE barbero_id=?",b);
+            jdbc.update("DELETE FROM clientes WHERE correo=?",correo);
+            jdbc.update("DELETE FROM horarios_barberos WHERE barbero_id=?",b);
+            jdbc.update("DELETE FROM servicios WHERE id=?",sid);
+        }
     }
 }
