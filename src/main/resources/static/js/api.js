@@ -42,10 +42,11 @@
     return { [headerName]: token };
   }
 
-  async function pedir(metodo, ruta, cuerpo, { signal, proteccionSesion } = {}) {
+  async function pedir(metodo, ruta, cuerpo, { signal, proteccionSesion, ifMatch } = {}) {
     if (!/^\/api\//.test(ruta)) throw new Error('api.js solo consume la API local: ' + ruta);
     const cabeceras = { Accept: 'application/json' };
     if (metodo !== 'GET') Object.assign(cabeceras, proteccionSesion || await csrf(signal));
+    if (ifMatch !== undefined) cabeceras['If-Match'] = ifMatch;
     if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
 
     let respuesta;

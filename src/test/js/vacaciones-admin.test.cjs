@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs');
 const {JSDOM}=require('jsdom');
 const root='src/main/resources/static/', ruta='/api/admin/vacaciones';
 const tick=()=>new Promise(r=>setImmediate(r));
-const v={id:1,barberoId:11,nombreBarbero:'<b>QA</b>',fechaInicio:'2026-12-20',fechaFin:'2026-12-27',motivo:'<i>privado</i>',estado:'pendiente',creadoEn:'2026-12-13T10:00:00Z'};
+const v={id:1,barberoId:11,nombreBarbero:'<b>QA</b>',fechaInicio:'2026-12-20',fechaFin:'2026-12-27',motivo:'<i>privado</i>',estado:'pendiente',creadoEn:'2026-12-13T10:00:00Z',version:'qa-version'};
 function entorno(){
   const dom=new JSDOM(readFileSync(root+'admin.html','utf8'),{runScripts:'outside-only',url:'http://localhost:8080/admin.html',pretendToBeVisual:true});
   const w=dom.window,d=w.document,$=id=>d.getElementById(id);
@@ -14,7 +14,7 @@ function entorno(){
   const res=(status,data)=>({status,ok:status<400,json:async()=>JSON.parse(JSON.stringify(data))});
   w.fetch=async(url,op={})=>{
     const method=op.method||'GET', body=op.body&&JSON.parse(op.body);
-    llamadas.push({url,method,body,csrf:op.headers?.['X-CSRF-TOKEN']});
+    llamadas.push({url,method,body,csrf:op.headers?.['X-CSRF-TOKEN'],ifMatch:op.headers?.['If-Match']});
     if(url==='/api/sesion/csrf')return res(200,{headerName:'X-CSRF-TOKEN',token:'qa-'+perfil.usuarioId});
     if(url==='/api/sesion')return res(200,perfil);
     if(url==='/api/admin/barberos')return res(200,[{id:11,nombre:'QA',activo:true},{id:12,nombre:'Histórico',activo:false}]);
@@ -51,6 +51,9 @@ test('lista segura, selector, estado esperado, contador y edición',async()=>{
     const puts=e.llamadas.filter(x=>x.method==='PUT');
     assert.equal(puts.length,1);assert.equal(puts[0].body.original.estado,'aprobado');
     assert.equal(puts[0].body.motivo,'nuevo');assert.equal(puts[0].csrf,'qa-1');
+    e.$('vacTbody').querySelectorAll('button')[3].click();await tick();
+    assert.equal(e.llamadas.find(x=>x.method==='DELETE').ifMatch,'"qa-version"');
+    assert.equal(e.$('vacTbody').children.length,0);
   }finally{e.close();}
 });
 test('creación, errores, recuperación 409 y conteo desconocido',async()=>{

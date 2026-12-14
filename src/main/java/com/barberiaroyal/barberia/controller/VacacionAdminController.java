@@ -37,8 +37,9 @@ public class VacacionAdminController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void eliminar(@PathVariable("id") long id, @RequestParam(name="estadoEsperado", required=false) String estadoEsperado) {
-        servicio.eliminar(id, estadoEsperado);
+    public void eliminar(@PathVariable("id") long id, @RequestParam(name="estadoEsperado", required=false) String estadoEsperado,
+                         @RequestHeader(name="If-Match", required=false) String versionEsperada) {
+        servicio.eliminar(id, estadoEsperado, versionEsperada);
     }
 
     @ExceptionHandler(VacacionInvalidaException.class)

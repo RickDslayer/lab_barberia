@@ -174,7 +174,7 @@
   }
   function borrar(v) {
     if (ocupado || !sesion?.token || !confirm('¿Eliminar las vacaciones de '+v.nombreBarbero+'?')) return;
-    mutar(o => api.delete(ruta+'/'+v.id+'?estadoEsperado='+encodeURIComponent(v.estado),o), 'Vacaciones eliminadas.');
+    mutar(o => api.delete(ruta+'/'+v.id+'?estadoEsperado='+encodeURIComponent(v.estado), {...o, ifMatch:'"'+v.version+'"'}), 'Vacaciones eliminadas.');
   }
   reset.addEventListener('click', () => { if (!ocupado) limpiar(); });
   abrir.addEventListener('click', () => refrescar(true));

@@ -228,7 +228,7 @@ class VacacionMysqlTest {
         var rechazada = admin.resolver(v.id(),new VacacionEstadoRequest("aprobado","rechazado",movida));
         assertEquals("rechazado",rechazada.estado());
         assertTrue(disponibilidad.vacacionesAprobadas(dia,dia.plusDays(2)).stream().noneMatch(x->x.barberoId()==otro));
-        admin.eliminar(v.id(),"rechazado");
+        admin.eliminar(v.id(),"rechazado",null);
         assertTrue(servicio.listar(b()).isEmpty());
         assertEquals(base,admin.pendientes());
     }
@@ -294,6 +294,20 @@ class VacacionMysqlTest {
         mvc.perform(get(RUTA).with(user(correoA).roles("BARBERO"))).andExpect(status().isOk()).andExpect(jsonPath("$[0].estado").value("aprobado"));
         mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNotFound());
+    }
+
+    @Test void eliminarProtegeEdicionDeMismoEstado() throws Exception {
+        var v=admin.guardar(null,datos(ids.getFirst(),0,1,null,"pendiente",null));
+        var corregida=admin.guardar(v.id(),datos(ids.getFirst(),1,2,"corregida","pendiente",v));
+        assertNotEquals(v.version(),corregida.version());
+        mvc.perform(delete(ADMIN+"/"+v.id()).param("estadoEsperado","pendiente")
+                .header("If-Match","\""+v.version()+"\"").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isConflict());
+        assertEquals(corregida.id(),servicio.listar(a()).getFirst().id());
+        mvc.perform(delete(ADMIN+"/"+v.id()).param("estadoEsperado","pendiente")
+                .header("If-Match","\""+corregida.version()+"\"").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertTrue(servicio.listar(a()).isEmpty());
     }
 
     @Test void rollbackDeAltaAdministrativa() {
