@@ -349,4 +349,50 @@ class VacacionMysqlTest {
             jdbc.update("DELETE FROM servicios WHERE id=?",sid);
         }
     }
+
+    @Test void dosSesionesRealesAdminYBarberoConSnapshotHttp() throws Exception {
+        String correoAdmin=UUID.randomUUID()+"@example.test";
+        jdbc.update("INSERT INTO usuarios(correo,contrasena) VALUES (?,?)",correoAdmin,"qa-sintetica");
+        long uid=jdbc.queryForObject("SELECT id FROM usuarios WHERE correo=?",Long.class,correoAdmin);
+        usuarios.add(uid);
+        jdbc.update("INSERT INTO perfiles(id,nombre,rol,barbero_id) VALUES (?,?,'admin',NULL)",uid,"QA administrador");
+        var loginAdmin=mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
+                .content("""
+                    {"correo":"%s","contrasena":"qa-sintetica","panel":"admin"}
+                    """.formatted(correoAdmin))).andExpect(status().isOk()).andReturn();
+        var loginBarbero=mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
+                .content("""
+                    {"correo":"%s","contrasena":"qa-sintetica","panel":"barbero"}
+                    """.formatted(correoA))).andExpect(status().isOk()).andReturn();
+        var sesionAdmin=(org.springframework.mock.web.MockHttpSession)loginAdmin.getRequest().getSession(false);
+        var sesionBarbero=(org.springframework.mock.web.MockHttpSession)loginBarbero.getRequest().getSession(false);
+        assertNotNull(sesionAdmin); assertNotNull(sesionBarbero);
+        assertNotEquals(sesionAdmin.getId(),sesionBarbero.getId());
+        var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+        var v=servicio.solicitar(a(),rango(0,0));
+        String lista=mvc.perform(get(ADMIN).session(sesionAdmin)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        com.fasterxml.jackson.databind.JsonNode original=null;
+        for(var fila:mapper.readTree(lista)) if(fila.path("id").asLong()==v.id()) original=fila;
+        assertNotNull(original);
+        assertEquals(64,original.path("version").asText().length());
+        var cuerpo=mapper.createObjectNode();
+        cuerpo.put("barberoId",ids.getFirst()); cuerpo.put("fechaInicio",dia.toString());
+        cuerpo.put("fechaFin",dia.plusDays(1).toString()); cuerpo.put("estado","aprobado");
+        cuerpo.put("motivo","Editada desde administración"); cuerpo.set("original",original);
+        mvc.perform(put(ADMIN+"/"+v.id()).session(sesionAdmin).with(csrf())
+                .contentType("application/json").content(mapper.writeValueAsString(cuerpo)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("aprobado"));
+        mvc.perform(put(ADMIN+"/"+v.id()).session(sesionAdmin).with(csrf())
+                .contentType("application/json").content(mapper.writeValueAsString(cuerpo)))
+                .andExpect(status().isConflict());
+        mvc.perform(get(RUTA).session(sesionBarbero)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].motivo").value("Editada desde administración"))
+                .andExpect(jsonPath("$[0].estado").value("aprobado"));
+        mvc.perform(delete(RUTA+"/"+v.id()).session(sesionBarbero).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(get(ADMIN).session(sesionBarbero)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/sesion").session(sesionAdmin).with(csrf())).andExpect(status().isNoContent());
+        assertTrue(sesionAdmin.isInvalid());
+        mvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
+    }
 }
