@@ -411,12 +411,13 @@
       <form id="vacForm" class="barber-form" method="post" novalidate>
 
         <h4 id="vacFormTitle">Nuevas vacaciones</h4>
+        <p id="vacAdminMensaje" role="status" aria-live="polite"></p>
 
         <div class="fields-grid">
 
           <div class="field" id="f-vac-barbero">
             <label for="vacBarbero">Barbero</label>
-            <select id="vacBarbero"></select>
+            <select id="vacBarbero"><option value="">Selecciona un barbero</option></select>
             <span class="field__error" aria-live="polite"></span>
           </div>
 
@@ -427,6 +428,7 @@
               <option value="pendiente">Pendientes</option>
               <option value="rechazado">Rechazadas</option>
             </select>
+            <span class="field__error" aria-live="polite"></span>
           </div>
 
           <div class="field" id="f-vac-inicio">
@@ -446,6 +448,7 @@
         <div class="field">
           <label for="vacMotivo">Motivo (opcional)</label>
           <input type="text" id="vacMotivo" placeholder="Ej. Vacaciones de fin de año" autocomplete="off">
+          <span class="field__error" aria-live="polite"></span>
         </div>
 
         <div class="form-actions">
@@ -473,10 +476,7 @@
 
         </table>
 
-        <div class="empty" id="vacEmpty">
-          <strong>Datos pendientes de conexión</strong>
-          Esta pantalla se conectará al backend de Spring Boot.
-        </div>
+        <div class="empty" id="vacEmpty">Inicia sesión para consultar vacaciones.</div>
 
       </div>
 
@@ -729,6 +729,7 @@
 <!-- A-05: Accesos de los barberos -->
 <script src="js/accesos-admin.js"></script>
 <script src="js/barberos-admin.js"></script>
+<script src="js/vacaciones-admin.js"></script>
 <script src="js/sesion.js"></script>
 
 <!-- D-02 y D-03: Tablero y cancelación de citas -->
