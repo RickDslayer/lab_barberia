@@ -1,54 +1,49 @@
 package com.barberiaroyal.barberia.repository;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
+import com.barberiaroyal.barberia.entity.HorariosBarberos;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
-@Repository
-public class DisponibilidadRepository {
+/**
+ * Datos para calcular la disponibilidad pública. Solo barberos activos.
+ * Las horas se devuelven en segundos con TIME_TO_SEC: así el 24:00 de fin de día no pasa por LocalTime.
+ */
+public interface DisponibilidadRepository extends Repository<HorariosBarberos, Long> {
 
-    public record Jornada(long barberoId, String nombre, int dia, int inicio, int fin) {}
-    public record Vacacion(long barberoId, LocalDate inicio, LocalDate fin) {}
-    public record Cita(long barberoId, LocalDate fecha, int inicio, int fin) {}
+    record Jornada(long barberoId, String nombre, int dia, int inicio, int fin) {}
+    record Vacacion(long barberoId, LocalDate inicio, LocalDate fin) {}
+    record Cita(long barberoId, LocalDate fecha, int inicio, int fin) {}
 
-    private final JdbcTemplate jdbc;
+    @Query("""
+            select new com.barberiaroyal.barberia.repository.DisponibilidadRepository$Jornada(
+                b.id, b.nombre, h.diaSemana,
+                cast(function('TIME_TO_SEC', h.horaInicio) as Integer),
+                cast(function('TIME_TO_SEC', h.horaFin) as Integer))
+            from HorariosBarberos h join Barberos b on b.id = h.barberoId
+            where h.activo = true and b.activo = true
+            order by b.id, h.horaInicio
+            """)
+    List<Jornada> jornadasActivas();
 
-    public DisponibilidadRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
+    @Query("""
+            select new com.barberiaroyal.barberia.repository.DisponibilidadRepository$Vacacion(
+                v.barberoId, v.fechaInicio, v.fechaFin)
+            from VacacionesBarberos v join Barberos b on b.id = v.barberoId
+            where b.activo = true and v.estado = 'aprobado'
+              and v.fechaInicio <= :hasta and v.fechaFin >= :desde
+            """)
+    List<Vacacion> vacacionesAprobadas(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 
-    public List<Jornada> jornadasActivas() {
-        return jdbc.query("""
-                SELECT b.id, b.nombre, h.dia_semana,
-                       TIME_TO_SEC(h.hora_inicio) AS inicio, TIME_TO_SEC(h.hora_fin) AS fin
-                FROM horarios_barberos h
-                JOIN barberos b ON b.id = h.barbero_id
-                WHERE h.activo = 1 AND b.activo = 1
-                ORDER BY b.id, h.hora_inicio
-                """, (fila, i) -> new Jornada(fila.getLong("id"), fila.getString("nombre"),
-                fila.getInt("dia_semana"), fila.getInt("inicio"), fila.getInt("fin")));
-    }
-
-    public List<Vacacion> vacacionesAprobadas(LocalDate desde, LocalDate hasta) {
-        return jdbc.query("""
-                SELECT v.barbero_id, v.fecha_inicio, v.fecha_fin
-                FROM vacaciones_barberos v JOIN barberos b ON b.id = v.barbero_id
-                WHERE b.activo = 1 AND v.estado = 'aprobado'
-                  AND v.fecha_inicio <= ? AND v.fecha_fin >= ?
-                """, (fila, i) -> new Vacacion(fila.getLong("barbero_id"),
-                fila.getObject("fecha_inicio", LocalDate.class), fila.getObject("fecha_fin", LocalDate.class)),
-                hasta, desde);
-    }
-
-    public List<Cita> citasOcupadas(LocalDate desde, LocalDate hasta) {
-        return jdbc.query("""
-                SELECT c.barbero_id, c.fecha,
-                       TIME_TO_SEC(c.hora_inicio) AS inicio, TIME_TO_SEC(c.hora_fin) AS fin
-                FROM citas c JOIN barberos b ON b.id = c.barbero_id
-                WHERE b.activo = 1 AND c.estado <> 'cancelada' AND c.fecha BETWEEN ? AND ?
-                """, (fila, i) -> new Cita(fila.getLong("barbero_id"),
-                fila.getObject("fecha", LocalDate.class), fila.getInt("inicio"), fila.getInt("fin")), desde, hasta);
-    }
+    @Query("""
+            select new com.barberiaroyal.barberia.repository.DisponibilidadRepository$Cita(
+                b.id, c.fecha,
+                cast(function('TIME_TO_SEC', c.hora_inicio) as Integer),
+                cast(function('TIME_TO_SEC', c.hora_fin) as Integer))
+            from Citas c join c.barberos b
+            where b.activo = true and c.estado <> 'cancelada' and c.fecha between :desde and :hasta
+            """)
+    List<Cita> citasOcupadas(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }

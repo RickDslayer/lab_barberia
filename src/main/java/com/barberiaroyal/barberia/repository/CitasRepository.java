@@ -361,4 +361,30 @@ public interface CitasRepository extends JpaRepository<Citas, Long> {
     boolean existsByIdAndBarberos_Id(
             Long id,
             Long barberoId);
+
+    boolean existsByBarberos_Id(Long barberoId);
+
+    // B-03: alta de la reserva. Nativa porque la hora de fin puede ser 24:00 (LocalTime no lo admite)
+    // y el trigger citas_antes_de_insertar revalida horario, vacaciones y cruces.
+    @Modifying
+    @Query(value = """
+            INSERT INTO citas(cliente_id, barbero_id, servicio_id, fecha, hora_inicio, hora_fin, estado)
+            VALUES (:cliente, :barbero, :servicio, :fecha, :inicio, SEC_TO_TIME(:fin), 'pendiente')
+            """, nativeQuery = true)
+    void insertarReserva(@Param("cliente") long cliente, @Param("barbero") long barbero,
+                         @Param("servicio") long servicio, @Param("fecha") LocalDate fecha,
+                         @Param("inicio") String inicio, @Param("fin") int finSegundos);
+
+    // Se copian precio y duración para conservar lo que se cobró.
+    @Modifying
+    @Query(value = """
+            INSERT INTO cita_servicios(cita_id, servicio_id, orden, precio, duracion_minutos)
+            VALUES (:cita, :servicio, :orden, :precio, :duracion)
+            """, nativeQuery = true)
+    void insertarDetalle(@Param("cita") long cita, @Param("servicio") long servicio, @Param("orden") int orden,
+                         @Param("precio") java.math.BigDecimal precio, @Param("duracion") int duracion);
+
+    // Id generado por el último INSERT de esta conexión (la de la transacción en curso).
+    @Query(value = "SELECT LAST_INSERT_ID()", nativeQuery = true)
+    Number ultimoIdInsertado();
 }

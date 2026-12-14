@@ -2,11 +2,14 @@ package com.barberiaroyal.barberia;
 
 import java.util.Locale;
 import java.util.UUID;
+import com.barberiaroyal.barberia.entity.Perfiles;
+import com.barberiaroyal.barberia.entity.Usuarios;
+import com.barberiaroyal.barberia.repository.PerfilRepository;
+import com.barberiaroyal.barberia.repository.UsuarioRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,11 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("alta-local")
 class AltaLocal implements ApplicationRunner {
     private final Environment entorno;
-    private final JdbcTemplate jdbc;
+    private final UsuarioRepository usuarios;
+    private final PerfilRepository perfiles;
 
-    AltaLocal(Environment entorno, JdbcTemplate jdbc) {
+    AltaLocal(Environment entorno, UsuarioRepository usuarios, PerfilRepository perfiles) {
         this.entorno = entorno;
-        this.jdbc = jdbc;
+        this.usuarios = usuarios;
+        this.perfiles = perfiles;
     }
 
     @Override
@@ -33,14 +38,12 @@ class AltaLocal implements ApplicationRunner {
 
         String origen = entorno.getProperty("BARBERIA_ALTA_UUID");
         if (origen != null) {
-            int actualizadas = jdbc.update("""
-                    UPDATE usuarios u JOIN perfiles p ON p.id = u.id
-                    SET u.correo = ?, u.contrasena = ?
-                    WHERE p.uuid_origen = ? AND u.correo IS NULL AND u.contrasena IS NULL
-                    """, correo, clave, UUID.fromString(origen).toString());
-            if (actualizadas != 1) {
-                throw new IllegalArgumentException("El perfil importado no existe o ya tiene credenciales");
-            }
+            Usuarios cuenta = perfiles.bloquearPorUuidOrigen(UUID.fromString(origen).toString())
+                    .map(Perfiles::getUsuario)
+                    .filter(Usuarios::sinCredenciales)
+                    .orElseThrow(() -> new IllegalArgumentException("El perfil importado no existe o ya tiene credenciales"));
+            cuenta.asignarCredenciales(correo, clave);
+            usuarios.flush();
             return;
         }
 
@@ -48,10 +51,7 @@ class AltaLocal implements ApplicationRunner {
         if (nombre.isEmpty() || nombre.length() > 80) {
             throw new IllegalArgumentException("El nombre debe tener entre 1 y 80 caracteres");
         }
-        jdbc.update("INSERT INTO usuarios (correo, contrasena) VALUES (?, ?)", correo, clave);
-        jdbc.update("""
-                INSERT INTO perfiles (id, nombre, rol)
-                SELECT id, ?, 'admin' FROM usuarios WHERE correo = ?
-                """, nombre, correo);
+        Usuarios cuenta = usuarios.saveAndFlush(new Usuarios(correo, clave));
+        perfiles.saveAndFlush(Perfiles.admin(cuenta, nombre));
     }
 }
