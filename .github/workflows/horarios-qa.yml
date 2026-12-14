@@ -1,9 +1,9 @@
-name: QA jornadas semanales
+name: QA bloque C
 on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/15-jornadas-semanales]
+    branches: [main, feature/15-jornadas-semanales, feature/16-vacaciones-propias]
 permissions:
   contents: read
 jobs:
@@ -36,6 +36,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -81,4 +82,7 @@ jobs:
           node --check src/main/resources/static/js/barberos-admin.js
           node --check src/main/resources/static/js/ui.js
           node --check src/main/resources/static/js/admin.js
+          node --check src/main/resources/static/js/vacaciones-barbero.js
+          node --check src/main/resources/static/js/sesion.js
+          node --check src/main/resources/static/js/api.js
           if [ -d src/test/js ]; then find src/test/js -name '*.test.cjs' -print0 | xargs -0 -r node --test; fi
