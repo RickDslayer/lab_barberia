@@ -76,20 +76,23 @@
   }
   async function cargar(s) {
     if (!vigente(s)) return;
-    empty.hidden = false;
-    empty.textContent = 'Cargando solicitudes…';
+    const revision = (s.revision || 0) + 1;
+    s.revision = revision;
+    const actual = () => vigente(s) && s.revision === revision;
+    if (!tbody.children.length) { empty.hidden = false; empty.textContent = 'Cargando solicitudes…'; }
     try {
       const opciones = { signal: s.abort.signal };
       const filas = await api.get(ruta, opciones);
-      if (!vigente(s)) return;
+      if (!actual()) return;
       // La sesión puede cambiar en otra pestaña mientras llega una respuesta privada.
       const perfil = await api.get('/api/sesion', opciones);
-      if (!vigente(s)) return;
+      if (!actual()) return;
       if (perfil?.rol !== 'barbero' || perfil.usuarioId !== s.usuarioId) { invalidar(); return; }
       pintar(filas);
     } catch (error) {
-      if (!vigente(s)) return;
+      if (!actual()) return;
       tbody.replaceChildren();
+      empty.hidden = false;
       empty.textContent = 'No se pudieron cargar las solicitudes.';
       fallo(s, error);
     }
@@ -111,6 +114,7 @@
     evento.preventDefault();
     const s = sesion;
     if (!vigente(s) || ocupada) return;
+    s.revision = (s.revision || 0) + 1;
     errores(); informar(''); controles(true);
     try {
       await api.post(ruta, {
@@ -132,6 +136,7 @@
     if (!vigente(s) || ocupada || v.estado !== 'pendiente') return;
     if (!window.confirm('¿Retirar tu solicitud (' + rango(v) + ')?')) return;
     if (!vigente(s)) return;
+    s.revision = (s.revision || 0) + 1;
     controles(true); errores(); informar('');
     try {
       await api.delete(ruta + '/' + encodeURIComponent(v.id), { signal: s.abort.signal, proteccionSesion: s.proteccionSesion });
@@ -144,7 +149,19 @@
     } finally { if (vigente(s)) controles(false); }
   }
   document.addEventListener('barberia:sesion-iniciada', e => iniciar(e.detail));
-  document.addEventListener('barberia:sesion-verificada', e => iniciar(e.detail));
+  // sesion.js verifica la sesión al recuperar foco y cada 15 segundos.
+  // No reiniciar el formulario ni iniciar lecturas paralelas.
+  async function refrescar(perfil) {
+    if (sesion?.usuarioId !== perfil?.usuarioId || perfil?.rol !== 'barbero') {
+      if (perfil?.rol !== 'barbero') { invalidar(); return; }
+      return iniciar(perfil);
+    }
+    const s = sesion;
+    if (!vigente(s) || ocupada || s.refrescando || document.hidden) return;
+    s.refrescando = true;
+    try { await cargar(s); } finally { s.refrescando = false; }
+  }
+  document.addEventListener('barberia:sesion-verificada', e => refrescar(e.detail));
   document.addEventListener('barberia:sesion-invalidada', invalidar);
   invalidar();
 })();
