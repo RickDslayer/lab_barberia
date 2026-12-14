@@ -129,15 +129,6 @@
     }));
     $('barbersEmpty').hidden = lista.length > 0;
     $('barbersEmpty').style.display = lista.length ? 'none' : '';
-    const select = $('vacBarbero');
-    if (select) {
-      const anterior = select.value;
-      select.replaceChildren(...lista.map(b => {
-        const opcion = document.createElement('option');
-        opcion.value = b.id; opcion.textContent = b.nombre; return opcion;
-      }));
-      select.value = anterior;
-    }
 
   }
   async function cargar(notificar = false) {
