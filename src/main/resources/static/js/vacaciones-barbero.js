@@ -99,7 +99,13 @@
     invalidar();
     const s = sesion = { usuarioId: perfil.usuarioId, abort: new AbortController() };
     controles(true);
-    try { await cargar(s); } finally { if (vigente(s)) controles(false); }
+    try {
+      s.proteccionSesion = await api.proteccionSesion({ signal: s.abort.signal });
+      if (vigente(s)) await cargar(s);
+    } catch (error) {
+      fallo(s, error);
+      if (vigente(s)) { const texto = mensaje.textContent; invalidar(); informar(texto); }
+    } finally { if (vigente(s)) controles(false); }
   }
   form.addEventListener('submit', async evento => {
     evento.preventDefault();
@@ -111,7 +117,7 @@
         fechaInicio: campos.fechaInicio.value || null,
         fechaFin: campos.fechaFin.value || null,
         motivo: campos.motivo.value || null
-      }, { signal: s.abort.signal });
+      }, { signal: s.abort.signal, proteccionSesion: s.proteccionSesion });
       if (!vigente(s)) return;
       form.reset();
       informar('Solicitud enviada. El administrador la revisará.');
@@ -128,7 +134,7 @@
     if (!vigente(s)) return;
     controles(true); errores(); informar('');
     try {
-      await api.delete(ruta + '/' + encodeURIComponent(v.id), { signal: s.abort.signal });
+      await api.delete(ruta + '/' + encodeURIComponent(v.id), { signal: s.abort.signal, proteccionSesion: s.proteccionSesion });
       if (!vigente(s)) return;
       informar('Solicitud retirada.');
       await cargar(s);

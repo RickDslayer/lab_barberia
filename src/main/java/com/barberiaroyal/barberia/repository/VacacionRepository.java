@@ -2,6 +2,8 @@ package com.barberiaroyal.barberia.repository;
 
 import com.barberiaroyal.barberia.dto.vacacion.VacacionResponse;
 import java.time.LocalDate;
+import java.util.Calendar;
+import java.util.TimeZone;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,7 +18,7 @@ public class VacacionRepository {
     private static final RowMapper<VacacionResponse> FILA = (rs, i) -> new VacacionResponse(
             rs.getLong("id"), rs.getObject("fecha_inicio", LocalDate.class),
             rs.getObject("fecha_fin", LocalDate.class), rs.getString("motivo"),
-            rs.getString("estado"), rs.getTimestamp("creado_en").toInstant());
+            rs.getString("estado"), rs.getTimestamp("creado_en", Calendar.getInstance(TimeZone.getTimeZone("UTC"))).toInstant());
 
     public VacacionRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 

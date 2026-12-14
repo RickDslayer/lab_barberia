@@ -31,16 +31,21 @@
   }
 
   async function csrf(signal) {
-    const respuesta = await fetch('/api/sesion/csrf', { credentials: 'same-origin', cache: 'no-store', signal });
+    let respuesta;
+    try {
+      respuesta = await fetch('/api/sesion/csrf', { credentials: 'same-origin', cache: 'no-store', signal });
+    } catch {
+      throw new ApiError(0);
+    }
     if (!respuesta.ok) throw new ApiError(respuesta.status);
     const { headerName, token } = await respuesta.json();
     return { [headerName]: token };
   }
 
-  async function pedir(metodo, ruta, cuerpo, { signal } = {}) {
+  async function pedir(metodo, ruta, cuerpo, { signal, proteccionSesion } = {}) {
     if (!/^\/api\//.test(ruta)) throw new Error('api.js solo consume la API local: ' + ruta);
     const cabeceras = { Accept: 'application/json' };
-    if (metodo !== 'GET') Object.assign(cabeceras, await csrf(signal));
+    if (metodo !== 'GET') Object.assign(cabeceras, proteccionSesion || await csrf(signal));
     if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
 
     let respuesta;
@@ -60,6 +65,9 @@
 
   window.api = Object.freeze({
     ApiError,
+    // Capturar el token una vez para una sesión de panel. Un token de la sesión anterior no
+    // autoriza escrituras después de que el servidor invalida esa sesión.
+    proteccionSesion: ({ signal } = {}) => csrf(signal),
     get: (ruta, opciones) => pedir('GET', ruta, undefined, opciones),
     post: (ruta, cuerpo, opciones) => pedir('POST', ruta, cuerpo, opciones),
     put: (ruta, cuerpo) => pedir('PUT', ruta, cuerpo),

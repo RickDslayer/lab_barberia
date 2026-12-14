@@ -16,11 +16,11 @@ function entorno(){
   w.fetch=async(url,op={})=>{
     const method=op.method||'GET';
     llamadas.push({url,method,body:op.body&&JSON.parse(op.body)});
-    if(url==='/api/sesion/csrf')return respuesta(200,{headerName:'X-CSRF-TOKEN',token:'qa'});
+    if(url==='/api/sesion/csrf')return respuesta(200,{headerName:'X-CSRF-TOKEN',token:'qa-'+perfil.usuarioId});
     if(url==='/api/sesion')return respuesta(200,perfil);
     if(fallo){const e=fallo;fallo=null;if(e.status===0)throw Error('red');return respuesta(e.status,e);}
     if(method==='GET'){if(demora){const p=demora;demora=null;return p;}return respuesta(200,filas);}
-    assert.equal(op.headers['X-CSRF-TOKEN'],'qa');
+    if(op.headers['X-CSRF-TOKEN']!=='qa-'+perfil.usuarioId)return respuesta(403,{mensaje:'CSRF inválido'});
     if(method==='POST'){filas=[...filas,{...v,...JSON.parse(op.body),id:3}];return respuesta(201,filas.at(-1));}
     if(method==='DELETE'){filas=filas.filter(x=>x.id!==Number(url.split('/').at(-1)));return respuesta(204,null);}
   };
@@ -60,7 +60,7 @@ test('POST evita doble envío, errores por campo y fallo de red',async()=>{
 test('sesión invalidada descarta respuesta anterior y limpia formulario',async()=>{
   const e=entorno();try{
     let resolver;e.demorar(new Promise(r=>{resolver=r;}));
-    e.iniciar();e.salir();e.perfil({rol:'barbero',usuarioId:2});e.iniciar();
+    e.iniciar();await tick();e.salir();e.perfil({rol:'barbero',usuarioId:2});e.iniciar();
     await tick();const antes=e.$('vacTbody').textContent;
     resolver(e.respuesta(200,[{...v,motivo:'SECRETO ANTERIOR'}]));await tick();
     assert.equal(e.$('vacTbody').textContent,antes);
@@ -74,5 +74,18 @@ test('sesión expirada durante operación borra lista',async()=>{
     e.iniciar();await tick();e.falla({status:401});
     e.enviar();await tick();
     assert.equal(e.$('vacTbody').children.length,0);assert.match(e.$('vacMensaje').textContent,/expiró/);
+  }finally{e.close();}
+});
+
+test('un panel desactualizado no usa el CSRF de una nueva sesión',async()=>{
+  const e=entorno();try{
+    e.iniciar();await tick();
+    e.$('vacInicio').value='2026-12-20';e.$('vacFin').value='2026-12-27';
+    // El servidor ya tiene otro usuario; la notificación storage todavía no llegó.
+    e.perfil({rol:'barbero',usuarioId:2});
+    e.enviar();await tick();
+    assert.equal(e.llamadas.filter(x=>x.url==='/api/sesion/csrf').length,1);
+    assert.equal(e.$('vacTbody').children.length,0);
+    assert.equal(e.$('vacSave').disabled,true);
   }finally{e.close();}
 });

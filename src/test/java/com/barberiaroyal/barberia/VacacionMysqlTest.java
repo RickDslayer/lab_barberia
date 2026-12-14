@@ -126,6 +126,39 @@ class VacacionMysqlTest {
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.fechaInicio").exists());
         mvc.perform(delete(RUTA+"/"+v.id()).with(user(correoA).roles("BARBERO")).with(csrf())).andExpect(status().isNoContent());
     }
+    @Test void dosSesionesRealesYConflictoDePestanaAntigua() throws Exception {
+        var loginA = mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
+                .content("""
+                    {"correo":"%s","contrasena":"qa-sintetica","panel":"barbero"}
+                    """.formatted(correoA))).andExpect(status().isOk()).andReturn();
+        var loginB = mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
+                .content("""
+                    {"correo":"%s","contrasena":"qa-sintetica","panel":"barbero"}
+                    """.formatted(correoB))).andExpect(status().isOk()).andReturn();
+        var sesionA = (org.springframework.mock.web.MockHttpSession) loginA.getRequest().getSession(false);
+        var sesionB = (org.springframework.mock.web.MockHttpSession) loginB.getRequest().getSession(false);
+        assertNotNull(sesionA); assertNotNull(sesionB);
+        assertNotEquals(sesionA.getId(), sesionB.getId());
+        mvc.perform(post(RUTA).session(sesionA).with(csrf()).contentType("application/json")
+                .content("""
+                    {"fechaInicio":"%s","fechaFin":"%s","motivo":"solo A"}
+                    """.formatted(dia,dia))).andExpect(status().isCreated());
+        var v=servicio.listar(a()).getFirst();
+        mvc.perform(get(RUTA).session(sesionA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].motivo").value("solo A"));
+        mvc.perform(get(RUTA).session(sesionB)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(delete(RUTA+"/"+v.id()).session(sesionB).with(csrf())).andExpect(status().isNotFound());
+        estado(v.id(),"aprobado");
+        mvc.perform(delete(RUTA+"/"+v.id()).session(sesionA).with(csrf()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("CONFLICT"));
+        assertEquals("aprobado",servicio.listar(a()).getFirst().estado());
+        mvc.perform(delete("/api/sesion").session(sesionA).with(csrf())).andExpect(status().isNoContent());
+        assertTrue(sesionA.isInvalid());
+        mvc.perform(get(RUTA)).andExpect(status().isUnauthorized());
+        mvc.perform(get(RUTA).session(sesionB)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
     int resultado(Runnable op) {
         try { op.run(); return 200; }
         catch(ResponseStatusException e) { return e.getStatusCode().value(); }
