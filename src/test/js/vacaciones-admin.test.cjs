@@ -21,7 +21,7 @@ function entorno(){
     if(url===ruta+'/pendientes/conteo'){if(error?.count){error=null;throw Error('red');}return res(200,{pendientes:filas.filter(x=>x.estado==='pendiente').length});}
     if(method==='GET'){if(demora){const p=demora;demora=null;return p;}return res(200,filas);}
     if(op.headers['X-CSRF-TOKEN']!=='qa-'+perfil.usuarioId)return res(403,{mensaje:'CSRF inválido'});
-    if(error){const e=error;error=null;return res(e.status,e);}
+    if(error && !error.count){const e=error;error=null;return res(e.status,e);}
     if(demoraEscritura){const p=demoraEscritura;demoraEscritura=null;return p;}
     const escritura=x=>({...x,citasAfectadas:x.estado==='aprobado'?impacto:null});
     if(method==='POST'){filas=[...filas,{...v,...body,id:2}];return res(201,escritura(filas.at(-1)));}
