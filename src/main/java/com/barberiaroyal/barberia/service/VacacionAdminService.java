@@ -15,8 +15,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class VacacionAdminService {
     private final BarberoRepository barberos;
     private final VacacionRepository vacaciones;
-    public VacacionAdminService(BarberoRepository barberos, VacacionRepository vacaciones) {
-        this.barberos = barberos; this.vacaciones = vacaciones;
+    private final ImpactoVacacionesService impacto;
+    public VacacionAdminService(BarberoRepository barberos, VacacionRepository vacaciones,
+                                ImpactoVacacionesService impacto) {
+        this.barberos = barberos; this.vacaciones = vacaciones; this.impacto = impacto;
+    }
+
+    // Solo desde escrituras administrativas, mientras sigue tomado el bloqueo del padre.
+    private VacacionAdminResponse conImpacto(VacacionAdminResponse definitiva) {
+        if (!"aprobado".equals(definitiva.estado())) return definitiva;
+        return definitiva.conCitasAfectadas(impacto.contar(definitiva.barberoId(),
+                definitiva.fechaInicio(), definitiva.fechaFin()));
     }
 
     @Transactional(readOnly = true)
@@ -31,7 +40,7 @@ public class VacacionAdminService {
         if (id == null) {
             bloquear(validos.barberoId());
             comprobarCruce(validos, null);
-            return vacaciones.insertarAdmin(validos);
+            return conImpacto(vacaciones.insertarAdmin(validos));
         }
         var antes = buscar(id);
         // Orden global de padres, incluso si se mueve una solicitud.
@@ -41,10 +50,10 @@ public class VacacionAdminService {
         var actual = releer(antes, validos.original());
         if (actual.barberoId() == nuevo && Objects.equals(actual.fechaInicio(), validos.fechaInicio())
                 && Objects.equals(actual.fechaFin(), validos.fechaFin()) && Objects.equals(actual.motivo(), validos.motivo())
-                && actual.estado().equals(validos.estado())) return actual;
+                && actual.estado().equals(validos.estado())) return conImpacto(actual);
         comprobarCruce(validos, id);
         if (vacaciones.editarAdmin(id, actual.barberoId(), validos) != 1) throw conflicto();
-        return buscar(id);
+        return conImpacto(buscar(id));
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -57,12 +66,12 @@ public class VacacionAdminService {
         bloquear(antes.barberoId());
         var actual = releer(antes, datos.original());
         if (!actual.estado().equals(datos.estadoEsperado())) throw conflicto();
-        if (actual.estado().equals(datos.estado())) return actual;
+        if (actual.estado().equals(datos.estado())) return conImpacto(actual);
         comprobarCruce(new VacacionAdminRequest(actual.barberoId(), actual.fechaInicio(), actual.fechaFin(),
             actual.motivo(), datos.estado(), null), id);
         if (vacaciones.resolverAdmin(id, actual.barberoId(), datos.estadoEsperado(), datos.estado()) != 1)
             throw conflicto();
-        return buscar(id);
+        return conImpacto(buscar(id));
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

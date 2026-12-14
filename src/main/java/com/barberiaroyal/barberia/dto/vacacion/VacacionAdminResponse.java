@@ -8,7 +8,18 @@ import java.util.HexFormat;
 import java.time.LocalDate;
 
 public record VacacionAdminResponse(long id, long barberoId, String nombreBarbero,
-    LocalDate fechaInicio, LocalDate fechaFin, String motivo, String estado, Instant creadoEn) {
+    LocalDate fechaInicio, LocalDate fechaFin, String motivo, String estado, Instant creadoEn, Long citasAfectadas) {
+    // Las lecturas y operaciones no aprobadas no calculan impacto (null, no cero).
+    public VacacionAdminResponse(long id, long barberoId, String nombreBarbero,
+            LocalDate fechaInicio, LocalDate fechaFin, String motivo, String estado, Instant creadoEn) {
+        this(id, barberoId, nombreBarbero, fechaInicio, fechaFin, motivo, estado, creadoEn, null);
+    }
+
+    public VacacionAdminResponse conCitasAfectadas(long cantidad) {
+        return new VacacionAdminResponse(id, barberoId, nombreBarbero, fechaInicio, fechaFin,
+                motivo, estado, creadoEn, cantidad);
+    }
+
     /** Huella de los valores persistidos, sin incluir el nombre editable del barbero. */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public String version() {
