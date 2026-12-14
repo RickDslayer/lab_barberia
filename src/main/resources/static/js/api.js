@@ -70,8 +70,8 @@
     proteccionSesion: ({ signal } = {}) => csrf(signal),
     get: (ruta, opciones) => pedir('GET', ruta, undefined, opciones),
     post: (ruta, cuerpo, opciones) => pedir('POST', ruta, cuerpo, opciones),
-    put: (ruta, cuerpo) => pedir('PUT', ruta, cuerpo),
-    patch: (ruta, cuerpo) => pedir('PATCH', ruta, cuerpo),
+    put: (ruta, cuerpo, opciones) => pedir('PUT', ruta, cuerpo, opciones),
+    patch: (ruta, cuerpo, opciones) => pedir('PATCH', ruta, cuerpo, opciones),
     delete: (ruta, opciones) => pedir('DELETE', ruta, undefined, opciones)
   });
 })();
