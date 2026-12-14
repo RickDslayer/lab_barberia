@@ -69,3 +69,7 @@ La aplicación solo necesita Spring Boot y el MySQL local: Node, `data/citas.jso
 - **Datos sintéticos:** `src/test/resources/datos/transicion.sql` incluye dos barberos con cuenta, los cuatro estados de cita, una cita multiservicio y otra sin detalle, con observaciones y recordatorios nulos y poblados.
 
 Pendiente de las tareas que siguen abiertas para completar el recorrido sin Internet: reservar dos servicios y comprobante (B-03 a B-06, `submitBtn` y `previewTicket`), pedir/aprobar vacaciones (C-04/C-05, `vacSave` y `vacFormSave`).
+
+
+### Vacaciones propias (#16)
+Consulta [ISSUE-16.md](ISSUE-16.md) para los contratos, protocolo transaccional y pruebas. Utiliza el esquema existente de vacaciones; no requiere una migración adicional.

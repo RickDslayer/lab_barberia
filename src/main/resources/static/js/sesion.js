@@ -19,6 +19,7 @@
   function aplicar(perfil) {
     const visible = perfil?.rol === rol;
     if (usuario !== undefined && (!visible || usuario !== perfil.usuarioId)) {
+      document.dispatchEvent(new Event('barberia:sesion-invalidada'));
       panel.style.display = 'none';
       location.reload();
       return;
@@ -32,6 +33,7 @@
     nombre.textContent = visible ? perfil.nombre : '';
     // Avisa a los módulos del panel para que carguen sus datos.
     if (nueva) document.dispatchEvent(new CustomEvent('barberia:sesion-iniciada', { detail: perfil }));
+    if (visible) document.dispatchEvent(new CustomEvent('barberia:sesion-verificada', { detail: perfil }));
   }
 
   async function consultar() {
@@ -106,7 +108,10 @@
   });
 
   window.addEventListener('storage', evento => {
-    if (evento.key === aviso) consultar();
+    if (evento.key === aviso) {
+      document.dispatchEvent(new Event('barberia:sesion-invalidada'));
+      consultar();
+    }
   });
   window.addEventListener('focus', consultar);
   window.addEventListener('pageshow', evento => {
