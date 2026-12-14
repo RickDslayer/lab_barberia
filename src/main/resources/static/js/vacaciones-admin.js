@@ -41,7 +41,7 @@
     save.textContent = 'Agregar vacaciones'; reset.hidden = true;
   }
   function invalidar() {
-    if (sesion) { sesion.abort.abort(); clearInterval(sesion.timer); }
+    if (sesion) sesion.abort.abort();
     sesion = null; ocupado = false; filas = [];
     limpiar(); tbody.replaceChildren();
     campos.barberoId.replaceChildren(new Option('Selecciona un barbero',''));
@@ -91,7 +91,7 @@
   async function cargar(s, completa = false) {
     if (!vigente(s) || !s.token) return;
     if (s.lectura) {
-      if (!completa) return s.lectura;
+      if (!completa || s.completa) return s.lectura;
       await s.lectura;
       if (!vigente(s)) return;
       if (s.lectura) return cargar(s, completa);
@@ -113,8 +113,8 @@
         }
       }
     })();
-    s.lectura = trabajo;
-    try { await trabajo; } finally { if (s.lectura === trabajo) s.lectura = null; }
+    s.lectura = trabajo; s.completa = completa;
+    try { await trabajo; } finally { if (s.lectura === trabajo) { s.lectura = null; s.completa = false; } }
   }
   function refrescar(completa = false) {
     if (!ocupado && sesion?.token) return cargar(sesion, completa);
@@ -129,9 +129,7 @@
       s.token = await api.proteccionSesion({signal:s.abort.signal});
       if (!vigente(s) || !await verificar(s)) return;
       controles(); await cargar(s,true);
-      if (vigente(s)) s.timer = setInterval(() => {
-        if (!document.hidden) refrescar(!$('tab-vacaciones').hidden && $('barbersModal').classList.contains('is-open'));
-      }, 15000);
+
     } catch(e) { fallo(s,e); if (vigente(s)) { const t = mensaje.textContent; invalidar(); avisar(t); } }
   }
   function editarFila(v) {
@@ -183,8 +181,11 @@
   tab.addEventListener('click', () => refrescar(true));
   document.addEventListener('barberia:barberos-actualizados', () => refrescar(true));
   document.addEventListener('barberia:sesion-iniciada', e => iniciar(e.detail));
-  document.addEventListener('barberia:sesion-verificada', e => { if (sesion?.usuarioId === e.detail?.usuarioId) refrescar(true); else iniciar(e.detail); });
+  // El monitor común verifica sesión cada 15 segundos y al recuperar foco.
+  document.addEventListener('barberia:sesion-verificada', e => {
+    if (sesion?.usuarioId !== e.detail?.usuarioId || e.detail?.rol !== 'admin') return iniciar(e.detail);
+    if (!document.hidden) refrescar(!$('tab-vacaciones').hidden && $('barbersModal').classList.contains('is-open'));
+  });
   document.addEventListener('barberia:sesion-invalidada', invalidar);
-  window.addEventListener('focus', () => refrescar(true));
   save.removeAttribute('title'); invalidar();
 })();
