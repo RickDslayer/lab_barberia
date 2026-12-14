@@ -73,3 +73,6 @@ Pendiente de las tareas que siguen abiertas para completar el recorrido sin Inte
 
 ### Vacaciones propias (#16)
 Consulta [ISSUE-16.md](ISSUE-16.md) para los contratos, protocolo transaccional y pruebas. Utiliza el esquema existente de vacaciones; no requiere una migración adicional.
+
+### Administración de vacaciones (#17)
+Consulta [ISSUE-17.md](ISSUE-17.md) para los endpoints ADMIN, control de estado, contador y sincronización con el panel personal. No requiere una migración adicional. El cálculo de citas afectadas corresponde al #18.
