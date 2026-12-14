@@ -1,3 +1,5 @@
+> **Issue #18:** consulta [ISSUE-18.md](ISSUE-18.md) para el impacto de vacaciones aprobadas, contrato, concurrencia y pruebas.
+>
 > **Issue #13:** consulta [ISSUE-13.md](ISSUE-13.md) para la configuración manual sin Flyway, variables externas y pruebas de este módulo.
 
 # Barbería Royal — base frontend para Spring Boot
