@@ -186,7 +186,6 @@
     on(button,'click', () => toggleForm(form,button,label,$(form).hidden));
     on(reset,'click', () => { $(form).reset(); toggleForm(form,button,label,false); });
   });
-  on('vacFormReset','click', () => $('vacForm').reset());
   if ($('calGrid')) {
     const fmt = new Intl.DateTimeFormat('es-CO',{dateStyle:'full'});
     window.renderCalendar = function (month, dias, selected, elegir) {

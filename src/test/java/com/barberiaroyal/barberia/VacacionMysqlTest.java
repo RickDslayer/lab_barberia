@@ -1,6 +1,10 @@
 package com.barberiaroyal.barberia;
 
-import com.barberiaroyal.barberia.dto.vacacion.VacacionRequest;
+import com.barberiaroyal.barberia.dto.vacacion.*;
+import com.barberiaroyal.barberia.exception.VacacionInvalidaException;
+import com.barberiaroyal.barberia.service.VacacionAdminService;
+import com.barberiaroyal.barberia.service.ReservaService;
+import com.barberiaroyal.barberia.dto.cita.ReservaRequest;
 import com.barberiaroyal.barberia.repository.BarberoRepository;
 import com.barberiaroyal.barberia.repository.DisponibilidadRepository;
 import com.barberiaroyal.barberia.service.VacacionPropiaService;
@@ -34,6 +38,8 @@ class VacacionMysqlTest {
     static final String RUTA = "/api/barbero/vacaciones";
     @Autowired JdbcTemplate jdbc;
     @Autowired VacacionPropiaService servicio;
+    @Autowired VacacionAdminService admin;
+    @Autowired ReservaService reservas;
     @Autowired BarberoRepository barberos;
     @Autowired DisponibilidadRepository disponibilidad;
     @Autowired PlatformTransactionManager tx;
@@ -192,5 +198,201 @@ class VacacionMysqlTest {
         assertEquals(200,resultado.getFirst());
         if(resultado.getLast()==409) assertEquals("aprobado",servicio.listar(a()).getFirst().estado());
         else {assertEquals(404,resultado.getLast());assertTrue(servicio.listar(a()).isEmpty());}
+    }
+
+    static final String ADMIN = "/api/admin/vacaciones";
+
+    VacacionAdminRequest datos(long barbero, int inicio, int fin, String motivo, String estado, VacacionAdminResponse original) {
+        return new VacacionAdminRequest(barbero, dia.plusDays(inicio), dia.plusDays(fin), motivo, estado, original);
+    }
+
+    @Test void administracionCrudContadorYDisponibilidad() {
+        long b = ids.getFirst(), otro = ids.getLast(), base = admin.pendientes();
+        var v = admin.guardar(null,datos(b,0,0,"  ", "pendiente",null));
+        assertNull(v.motivo());
+        assertEquals(base+1,admin.pendientes());
+        assertEquals(jdbc.queryForObject("SELECT nombre FROM barberos WHERE id=?",String.class,b),v.nombreBarbero());
+        assertTrue(admin.listar().contains(v));
+        var aprobada = admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","aprobado",v));
+        assertEquals(base,admin.pendientes());
+        assertEquals("aprobado",servicio.listar(a()).getFirst().estado());
+        assertTrue(disponibilidad.vacacionesAprobadas(dia,dia).stream().anyMatch(x->x.barberoId()==b));
+        conflicto(()->admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","rechazado",v)));
+        var movida = admin.guardar(v.id(),datos(otro,1,2,"  Motivo  nuevo ", "aprobado",aprobada));
+        assertEquals(v.creadoEn(),movida.creadoEn());
+        assertEquals("Motivo nuevo",movida.motivo());
+        assertTrue(servicio.listar(a()).isEmpty());
+        assertEquals(v.id(),servicio.listar(b()).getFirst().id());
+        assertTrue(disponibilidad.vacacionesAprobadas(dia,dia).stream().noneMatch(x->x.barberoId()==b));
+        assertTrue(disponibilidad.vacacionesAprobadas(dia.plusDays(2),dia.plusDays(2)).stream().anyMatch(x->x.barberoId()==otro));
+        var rechazada = admin.resolver(v.id(),new VacacionEstadoRequest("aprobado","rechazado",movida));
+        assertEquals("rechazado",rechazada.estado());
+        assertTrue(disponibilidad.vacacionesAprobadas(dia,dia.plusDays(2)).stream().noneMatch(x->x.barberoId()==otro));
+        admin.eliminar(v.id(),"rechazado",null);
+        assertTrue(servicio.listar(b()).isEmpty());
+        assertEquals(base,admin.pendientes());
+    }
+
+    @Test void altasValidacionesCrucesYCorreccionHistorica() {
+        long b=ids.getFirst();
+        var v=admin.guardar(null,datos(b,0,2,"x".repeat(120),"aprobado",null));
+        assertEquals(120,v.motivo().length());
+        conflicto(()->admin.guardar(null,datos(b,2,3,null,"pendiente",null)));
+        var rechazada=admin.guardar(null,datos(b,2,3,null,"rechazado",null));
+        conflicto(()->admin.resolver(rechazada.id(),new VacacionEstadoRequest("rechazado","aprobado",rechazada)));
+        assertEquals(v,admin.guardar(v.id(),datos(b,0,2,v.motivo(),"aprobado",v)));
+        assertEquals(v,admin.resolver(v.id(),new VacacionEstadoRequest("aprobado","aprobado",v)));
+        assertThrows(VacacionInvalidaException.class,()->admin.guardar(null,datos(b,3,2,null,"pendiente",null)));
+        assertThrows(VacacionInvalidaException.class,()->admin.guardar(null,datos(b,3,3,"x".repeat(121),"pendiente",null)));
+        assertThrows(VacacionInvalidaException.class,()->admin.guardar(null,datos(b,3,3,null,"otro",null)));
+        assertThrows(VacacionInvalidaException.class,()->admin.guardar(null,datos(Long.MAX_VALUE,3,3,null,"pendiente",null)));
+        assertThrows(VacacionInvalidaException.class,()->admin.guardar(null,new VacacionAdminRequest(b,null,dia,null,"pendiente",null)));
+        var antigua=admin.guardar(null,datos(b,-1000,-900,null,"aprobado",null));
+        assertEquals(dia.minusDays(1000),antigua.fechaInicio());
+    }
+
+    @Test void dosAdministradoresYRetiradaReal() throws Exception {
+        var v=servicio.solicitar(a(),rango(0,0));
+        assertEquals(List.of(200,409),carrera(
+            ()->admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","aprobado",null)),
+            ()->admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","rechazado",null))));
+        var otra=servicio.solicitar(a(),rango(4,4));
+        var resultado=carrera(()->servicio.retirar(a(),otra.id()),
+            ()->admin.resolver(otra.id(),new VacacionEstadoRequest("pendiente","aprobado",null)));
+        assertEquals(200,resultado.getFirst());
+        assertTrue(List.of(404,409).contains(resultado.getLast()));
+    }
+
+    @Test void cambiosConcurrentesDePropietarioYResolucion() throws Exception {
+        long b=ids.getFirst(), otro=ids.getLast();
+        var v=admin.guardar(null,datos(b,0,0,null,"pendiente",null));
+        assertEquals(List.of(200,409),carrera(
+            ()->admin.guardar(v.id(),datos(otro,1,1,"cambio","pendiente",v)),
+            ()->admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","aprobado",v))));
+        var actual=admin.listar().stream().filter(x->x.id()==v.id()).findFirst().orElseThrow();
+        if(actual.estado().equals("aprobado")) assertEquals(b,actual.barberoId());
+        else assertEquals(otro,actual.barberoId());
+        assertEquals(List.of(200,409),carrera(
+            ()->admin.guardar(v.id(),datos(b,4,4,"uno","rechazado",actual)),
+            ()->admin.guardar(v.id(),datos(otro,5,5,"dos","rechazado",actual))));
+    }
+
+    @Test void apiAdministrativaPermisosCsrfYEstadoObsoleto() throws Exception {
+        long b=ids.getFirst();
+        String json="{\"barberoId\":"+b+",\"fechaInicio\":\""+dia+"\",\"fechaFin\":\""+dia+"\",\"estado\":\"pendiente\"}";
+        mvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
+        mvc.perform(get(ADMIN).with(user(correoA).roles("BARBERO"))).andExpect(status().isForbidden());
+        mvc.perform(post(ADMIN).with(user(correoA).roles("BARBERO")).with(csrf()).contentType("application/json").content(json)).andExpect(status().isForbidden());
+        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf().useInvalidToken()).contentType("application/json").content(json)).andExpect(status().isForbidden());
+        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.barberoId").exists());
+        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content(json)).andExpect(status().isCreated()).andExpect(jsonPath("$.nombreBarbero").exists());
+        long id=servicio.listar(a()).getFirst().id();
+        mvc.perform(get(ADMIN+"/pendientes/conteo").with(user("admin").roles("ADMIN"))).andExpect(status().isOk()).andExpect(jsonPath("$.pendientes").isNumber());
+        String decidir="{\"estadoEsperado\":\"pendiente\",\"estado\":\"aprobado\"}";
+        mvc.perform(patch(ADMIN+"/"+id+"/estado").with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content(decidir)).andExpect(status().isOk());
+        mvc.perform(patch(ADMIN+"/"+id+"/estado").with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content(decidir)).andExpect(status().isConflict());
+        mvc.perform(get(RUTA).with(user(correoA).roles("BARBERO"))).andExpect(status().isOk()).andExpect(jsonPath("$[0].estado").value("aprobado"));
+        mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNotFound());
+    }
+
+    @Test void eliminarProtegeEdicionDeMismoEstado() throws Exception {
+        var v=admin.guardar(null,datos(ids.getFirst(),0,1,null,"pendiente",null));
+        var corregida=admin.guardar(v.id(),datos(ids.getFirst(),1,2,"corregida","pendiente",v));
+        assertNotEquals(v.version(),corregida.version());
+        mvc.perform(delete(ADMIN+"/"+v.id()).param("estadoEsperado","pendiente")
+                .header("If-Match","\""+v.version()+"\"").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isConflict());
+        assertEquals(corregida.id(),servicio.listar(a()).getFirst().id());
+        mvc.perform(delete(ADMIN+"/"+v.id()).param("estadoEsperado","pendiente")
+                .header("If-Match","\""+corregida.version()+"\"").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertTrue(servicio.listar(a()).isEmpty());
+    }
+
+    @Test void rollbackDeAltaAdministrativa() {
+        long b=ids.getFirst(), base=admin.pendientes();
+        var plantilla=new TransactionTemplate(tx);
+        plantilla.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+        assertThrows(IllegalStateException.class,()->plantilla.executeWithoutResult(s->{
+            admin.guardar(null,datos(b,0,0,null,"pendiente",null));
+            throw new IllegalStateException("Fallo sintético después de insertar");
+        }));
+        assertEquals(base,admin.pendientes());
+        assertTrue(servicio.listar(a()).isEmpty());
+    }
+
+    @Test void aprobacionConcurrenteConReservaNoBorraCitas() throws Exception {
+        long b=ids.getFirst();
+        LocalDate fecha=dia;
+        if(fecha.getDayOfWeek()==DayOfWeek.SUNDAY) fecha=fecha.plusDays(1);
+        final LocalDate turno=fecha;
+        String nombreServicio="QA17 "+UUID.randomUUID(), correo=UUID.randomUUID()+"@example.test";
+        jdbc.update("INSERT INTO servicios(nombre,precio,duracion_minutos) VALUES (?,10,30)",nombreServicio);
+        long sid=jdbc.queryForObject("SELECT id FROM servicios WHERE nombre=?",Long.class,nombreServicio);
+        try {
+            jdbc.update("INSERT INTO horarios_barberos(barbero_id,dia_semana,hora_inicio,hora_fin,activo) VALUES (?,?,'09:00','19:00',1)",b,turno.getDayOfWeek().getValue());
+            var v=admin.guardar(null,new VacacionAdminRequest(b,turno,turno,null,"pendiente",null));
+            var solicitud=new ReservaRequest("Cliente Prueba",correo,List.of(sid),b,turno,"10:00");
+            var resultado=carrera(()->admin.resolver(v.id(),new VacacionEstadoRequest("pendiente","aprobado",null)),()->reservas.crear(solicitud));
+            assertEquals(200,resultado.getFirst());
+            long citas=jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE barbero_id=?",Long.class,b);
+            assertEquals(resultado.getLast()==200?1L:0L,citas);
+            assertEquals("aprobado",servicio.listar(a()).getFirst().estado());
+            assertThrows(ResponseStatusException.class,()->reservas.crear(solicitud));
+            assertEquals(citas,jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE barbero_id=?",Long.class,b));
+        } finally {
+            jdbc.update("DELETE FROM cita_servicios WHERE cita_id IN (SELECT id FROM citas WHERE barbero_id=?)",b);
+            jdbc.update("DELETE FROM citas WHERE barbero_id=?",b);
+            jdbc.update("DELETE FROM clientes WHERE correo=?",correo);
+            jdbc.update("DELETE FROM horarios_barberos WHERE barbero_id=?",b);
+            jdbc.update("DELETE FROM servicios WHERE id=?",sid);
+        }
+    }
+
+    @Test void dosSesionesRealesAdminYBarberoConSnapshotHttp() throws Exception {
+        String correoAdmin=UUID.randomUUID()+"@example.test";
+        jdbc.update("INSERT INTO usuarios(correo,contrasena) VALUES (?,?)",correoAdmin,"qa-sintetica");
+        long uid=jdbc.queryForObject("SELECT id FROM usuarios WHERE correo=?",Long.class,correoAdmin);
+        usuarios.add(uid);
+        jdbc.update("INSERT INTO perfiles(id,nombre,rol,barbero_id) VALUES (?,?,'admin',NULL)",uid,"QA administrador");
+        var loginAdmin=mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
+                .content("""
+                    {"correo":"%s","contrasena":"qa-sintetica","panel":"admin"}
+                    """.formatted(correoAdmin))).andExpect(status().isOk()).andReturn();
+        var loginBarbero=mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
+                .content("""
+                    {"correo":"%s","contrasena":"qa-sintetica","panel":"barbero"}
+                    """.formatted(correoA))).andExpect(status().isOk()).andReturn();
+        var sesionAdmin=(org.springframework.mock.web.MockHttpSession)loginAdmin.getRequest().getSession(false);
+        var sesionBarbero=(org.springframework.mock.web.MockHttpSession)loginBarbero.getRequest().getSession(false);
+        assertNotNull(sesionAdmin); assertNotNull(sesionBarbero);
+        assertNotEquals(sesionAdmin.getId(),sesionBarbero.getId());
+        var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+        var v=servicio.solicitar(a(),rango(0,0));
+        String lista=mvc.perform(get(ADMIN).session(sesionAdmin)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        com.fasterxml.jackson.databind.JsonNode original=null;
+        for(var fila:mapper.readTree(lista)) if(fila.path("id").asLong()==v.id()) original=fila;
+        assertNotNull(original);
+        assertEquals(64,original.path("version").asText().length());
+        var cuerpo=mapper.createObjectNode();
+        cuerpo.put("barberoId",ids.getFirst()); cuerpo.put("fechaInicio",dia.toString());
+        cuerpo.put("fechaFin",dia.plusDays(1).toString()); cuerpo.put("estado","aprobado");
+        cuerpo.put("motivo","Editada desde administración"); cuerpo.set("original",original);
+        mvc.perform(put(ADMIN+"/"+v.id()).session(sesionAdmin).with(csrf())
+                .contentType("application/json").content(mapper.writeValueAsString(cuerpo)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("aprobado"));
+        mvc.perform(put(ADMIN+"/"+v.id()).session(sesionAdmin).with(csrf())
+                .contentType("application/json").content(mapper.writeValueAsString(cuerpo)))
+                .andExpect(status().isConflict());
+        mvc.perform(get(RUTA).session(sesionBarbero)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].motivo").value("Editada desde administración"))
+                .andExpect(jsonPath("$[0].estado").value("aprobado"));
+        mvc.perform(delete(RUTA+"/"+v.id()).session(sesionBarbero).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(get(ADMIN).session(sesionBarbero)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/sesion").session(sesionAdmin).with(csrf())).andExpect(status().isNoContent());
+        assertTrue(sesionAdmin.isInvalid());
+        mvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
     }
 }

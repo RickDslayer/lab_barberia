@@ -89,3 +89,19 @@ test('un panel desactualizado no usa el CSRF de una nueva sesión',async()=>{
     assert.equal(e.$('vacSave').disabled,true);
   }finally{e.close();}
 });
+
+test('refresco administrativo conserva formulario personal en edición',async()=>{
+  const e=entorno();try{
+    Object.defineProperty(e.d,'hidden',{value:false,configurable:true});
+    e.iniciar();await tick();
+    e.$('vacMotivo').value='Borrador personal';
+    e.$('vacInicio').value='2026-12-20';
+    e.demorar(Promise.resolve(e.respuesta(200,[{...v,estado:'aprobado'}])));
+    e.d.dispatchEvent(new e.w.CustomEvent('barberia:sesion-verificada',{detail:{rol:'barbero',usuarioId:1}}));
+    await tick();
+    assert.equal(e.$('vacMotivo').value,'Borrador personal');
+    assert.equal(e.$('vacInicio').value,'2026-12-20');
+    assert.equal(e.$('vacTbody').querySelector('button').disabled,true);
+    assert.match(e.$('vacTbody').textContent,/Aprobado/);
+  }finally{e.close();}
+});

@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/15-jornadas-semanales, feature/16-vacaciones-propias]
+    branches: [main, feature/15-jornadas-semanales, feature/16-vacaciones-propias, feature/17-vacaciones-admin]
 permissions:
   contents: read
 jobs:
@@ -113,6 +113,7 @@ jobs:
           node --check src/main/resources/static/js/barberos-admin.js
           node --check src/main/resources/static/js/ui.js
           node --check src/main/resources/static/js/admin.js
+          node --check src/main/resources/static/js/vacaciones-admin.js
           node --check src/main/resources/static/js/vacaciones-barbero.js
           node --check src/main/resources/static/js/sesion.js
           node --check src/main/resources/static/js/api.js
