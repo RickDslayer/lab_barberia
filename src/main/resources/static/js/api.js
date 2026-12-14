@@ -30,23 +30,23 @@
     }
   }
 
-  async function csrf() {
-    const respuesta = await fetch('/api/sesion/csrf', { credentials: 'same-origin', cache: 'no-store' });
+  async function csrf(signal) {
+    const respuesta = await fetch('/api/sesion/csrf', { credentials: 'same-origin', cache: 'no-store', signal });
     if (!respuesta.ok) throw new ApiError(respuesta.status);
     const { headerName, token } = await respuesta.json();
     return { [headerName]: token };
   }
 
-  async function pedir(metodo, ruta, cuerpo) {
+  async function pedir(metodo, ruta, cuerpo, { signal } = {}) {
     if (!/^\/api\//.test(ruta)) throw new Error('api.js solo consume la API local: ' + ruta);
     const cabeceras = { Accept: 'application/json' };
-    if (metodo !== 'GET') Object.assign(cabeceras, await csrf());
+    if (metodo !== 'GET') Object.assign(cabeceras, await csrf(signal));
     if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
 
     let respuesta;
     try {
       respuesta = await fetch(ruta, {
-        method: metodo, headers: cabeceras, credentials: 'same-origin', cache: 'no-store',
+        method: metodo, headers: cabeceras, credentials: 'same-origin', cache: 'no-store', signal,
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)
       });
     } catch {
@@ -60,10 +60,10 @@
 
   window.api = Object.freeze({
     ApiError,
-    get: ruta => pedir('GET', ruta),
-    post: (ruta, cuerpo) => pedir('POST', ruta, cuerpo),
+    get: (ruta, opciones) => pedir('GET', ruta, undefined, opciones),
+    post: (ruta, cuerpo, opciones) => pedir('POST', ruta, cuerpo, opciones),
     put: (ruta, cuerpo) => pedir('PUT', ruta, cuerpo),
     patch: (ruta, cuerpo) => pedir('PATCH', ruta, cuerpo),
-    delete: ruta => pedir('DELETE', ruta)
+    delete: (ruta, opciones) => pedir('DELETE', ruta, undefined, opciones)
   });
 })();

@@ -230,9 +230,11 @@
           <div class="field">
             <label for="vacMotivo">Motivo (opcional)</label>
             <input type="text" id="vacMotivo" placeholder="Ej. Viaje familiar" autocomplete="off">
+            <span class="field__error" aria-live="polite"></span>
           </div>
+          <p id="vacMensaje" role="status" aria-live="polite"></p>
           <div class="form-actions">
-            <button type="submit" id="vacSave" class="btn btn--blue btn--sm" disabled title="Pendiente de integración con Spring Boot">Enviar solicitud</button>
+            <button type="submit" id="vacSave" class="btn btn--blue btn--sm" disabled>Enviar solicitud</button>
           </div>
         </form>
 
@@ -243,7 +245,7 @@
             </thead>
             <tbody id="vacTbody"></tbody>
           </table>
-          <div class="empty" id="vacEmpty"><strong>Datos pendientes de conexión</strong>Esta pantalla se conectará al backend de Spring Boot.</div>
+          <div class="empty" id="vacEmpty">No hay solicitudes.</div>
         </div>
       </section>
     </section>
@@ -261,5 +263,6 @@
 <script src="js/api.js"></script>
 <script src="js/sesion.js"></script>
 <script src="js/agenda-barbero.js"></script>
+<script src="js/vacaciones-barbero.js"></script>
 </body>
 </html>
