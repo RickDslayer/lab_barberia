@@ -21,11 +21,7 @@ CREATE DATABASE IF NOT EXISTS barberia_test CHARACTER SET utf8mb4;
 1. Selecciona `barberia` y ejecuta [database/01_schema.sql](database/01_schema.sql). Si vas a ejecutar las pruebas, repite el script con `barberia_test` seleccionada. Ejecuta el esquema una sola vez por base vacía.
 2. Ejecuta [database/03_user.sql](database/03_user.sql) para crear los usuarios y guarda las contraseñas aleatorias que devuelva MySQL. Si ya existen, puedes usar sus contraseñas actuales.
 3. Para cargar datos de ejemplo, selecciona `barberia` y ejecuta [database/02_data.sql](database/02_data.sql).
-4. Si tu base ya existía antes de integrar D-04 y B-02, ejecuta con ella seleccionada [database/05_bloqueos_fecha.sql](database/05_bloqueos_fecha.sql) y [database/06_jornadas_partidas.sql](database/06_jornadas_partidas.sql). Las bases nuevas ya los incluyen en `01_schema.sql`. Si la creaste con el esquema anterior de `barberia_royal`, ejecuta antes [database/04_actualizar_acceso.sql](database/04_actualizar_acceso.sql) o crea `barberia` desde cero.
-
-5. Si tu instalación es anterior a la auditoría de C-01, revisa [database/07_unicidad_servicios.sql](database/07_unicidad_servicios.sql) antes de ejecutarlo una vez sobre cada base existente. No se necesita en bases nuevas. Si hay colisiones, detén la actualización y coordina su resolución; no borres ni renombres registros históricos.
-
-6. Para instalaciones existentes con claves de barbero antiguas, revisar y aplicar [database/08_proteger_historial_barberos.sql](database/08_proteger_historial_barberos.sql) con respaldo, base correcta seleccionada y escrituras detenidas. No ejecutar 01_schema.sql sobre una base existente. Consulta [ISSUE-15.md](ISSUE-15.md) para el contrato, pruebas y reglas de concurrencia.
+4. La carpeta `database` tiene solo tres scripts: esquema, datos y usuarios. `01_schema.sql` ya incluye todos los cambios de las tareas, así que no hay scripts de actualización. Si tu base se creó con una versión anterior del esquema, respáldala si necesitas sus datos, bórrala (`DROP DATABASE barberia;`) y repite los pasos 1 y 3. No ejecutes `01_schema.sql` sobre una base que ya tiene tablas.
 
 Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia`. También puedes exportarla en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
 
@@ -60,7 +56,7 @@ El importador usa las mismas variables de usuario, contraseña y puerto que el p
 
 Con las tablas ya creadas, añade temporalmente el perfil `alta-local` junto con `local` en IntelliJ. Define `BARBERIA_ALTA_CORREO`, `BARBERIA_ALTA_CLAVE` y `BARBERIA_ALTA_NOMBRE` y arranca la aplicación para crear la cuenta inicial de administración. Para habilitar un perfil importado, usa su `BARBERIA_ALTA_UUID` en lugar del nombre, junto con el correo y la clave de esa persona. La operación conserva las credenciales existentes. Retira el perfil de alta y las variables de aprovisionamiento de IntelliJ antes del siguiente arranque.
 
-Las cuentas de este ejercicio usan contraseñas de prueba en texto plano. Para actualizar una base creada con la tarea A-02, ejecuta `database/04_actualizar_acceso.sql` con esa base seleccionada.
+Las cuentas de este ejercicio usan contraseñas de prueba en texto plano.
 
 ## Arranque sin servicios externos (A-06)
 

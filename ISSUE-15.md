@@ -43,7 +43,7 @@ barberos-admin.js es el único propietario del editor; ui.js conserva la apertur
 
 ## Base de datos
 
-01_schema.sql ya admite varios bloques y usa RESTRICT para las referencias de barbero en instalaciones nuevas. En instalaciones antiguas: detener escrituras, respaldar y aplicar, con la base correcta seleccionada, database/08_proteger_historial_barberos.sql después de las actualizaciones previas pertinentes. Detecta nombres reales de FK, conserva ON UPDATE y cambia solo ON DELETE a RESTRICT. Si una FK no se identifica inequívocamente, detenerse y revisar. Cada ALTER es atómico en InnoDB, no toda la serie DDL; no se borran filas ni se deshabilitan comprobaciones FK. No cambiar el índice uq_horario_bloque ni ejecutar un reinicio del esquema sobre datos existentes.
+01_schema.sql admite varios bloques por día y usa ON DELETE RESTRICT en las referencias de barbero (perfiles, horarios y vacaciones). Las bases creadas con un esquema anterior se respaldan y se recrean con ese archivo; no hay script de actualización aparte.
 
 ## QA
 

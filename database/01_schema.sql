@@ -1,15 +1,20 @@
--- Esquema de Barbería Royal para MySQL 8.4.
+-- Barbería Royal | 01: esquema completo para MySQL 8.4
 -- Selecciona barberia o barberia_test y ejecuta una vez sobre la base vacía.
+-- Incluye todos los cambios de las tareas (A-02 … C-06); no hay scripts de actualización aparte.
+-- Si tu base es anterior, respáldala, bórrala y vuelve a crearla con este archivo y 02_data.sql.
 SET NAMES utf8mb4;
 SET SESSION default_storage_engine = InnoDB;
 
+/* =============================================================
+   1. TABLAS
+   ============================================================= */
 CREATE TABLE servicios (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(60) NOT NULL,
     nombre_normalizado VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci
       GENERATED ALWAYS AS (TRIM(REGEXP_REPLACE(CONVERT(nombre USING utf8mb4), '[[:space:]]+', ' '))) STORED,
     descripcion TEXT,
-    precio DECIMAL(19,4) NOT NULL,
+    precio DECIMAL(30,12) NOT NULL,
     duracion_minutos INT NOT NULL,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -26,23 +31,29 @@ CREATE TABLE servicios (
 CREATE TABLE IF NOT EXISTS barberos (
   id      BIGINT       AUTO_INCREMENT PRIMARY KEY,
   nombre  VARCHAR(80)  NOT NULL,
-  activo  BOOLEAN      NOT NULL DEFAULT TRUE
+  activo  BOOLEAN      NOT NULL DEFAULT TRUE,
+  telefono   TEXT,
+  creado_en  TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 );
 
-
+-- correo_normalizado (UNIQUE) evita crear dos clientes con el mismo correo.
 CREATE TABLE IF NOT EXISTS clientes (
   id      BIGINT        AUTO_INCREMENT PRIMARY KEY,
   nombre  VARCHAR(80)   NOT NULL,
-  correo  VARCHAR(100),
+  correo  VARCHAR(100)  NOT NULL,
+  email      TEXT,
+  creado_en  TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  correo_normalizado VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(correo))) STORED UNIQUE,
   INDEX (correo)
 );
 
 -- Reemplaza a auth.users de Supabase.
 -- Credenciales en texto plano para el ejercicio local.
+-- correo y contrasena admiten NULL: los perfiles importados quedan pendientes de aprovisionar.
 CREATE TABLE IF NOT EXISTS usuarios (
   id               BIGINT        AUTO_INCREMENT PRIMARY KEY,
-  correo           VARCHAR(100)  NOT NULL UNIQUE,
-  contrasena  VARCHAR(128)  NOT NULL,
+  correo           VARCHAR(100)  NULL UNIQUE,
+  contrasena       VARCHAR(128)  NULL,
   ultimo_ingreso   DATETIME
 );
 
@@ -51,6 +62,8 @@ CREATE TABLE IF NOT EXISTS perfiles (
   nombre      VARCHAR(80)  NOT NULL,
   rol         ENUM('admin', 'barbero') NOT NULL,
   barbero_id  BIGINT       UNIQUE,                    -- vacío para el admin
+  uuid_origen CHAR(36)     UNIQUE,                    -- id de Supabase al importar
+  creado_en   TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   FOREIGN KEY (id)         REFERENCES usuarios(id) ON DELETE CASCADE,
   FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE RESTRICT
 );
@@ -76,6 +89,7 @@ CREATE TABLE IF NOT EXISTS vacaciones_barberos (
   fecha_fin     DATE    NOT NULL,
   motivo        VARCHAR(120),
   estado        ENUM('pendiente', 'aprobado', 'rechazado') NOT NULL DEFAULT 'pendiente',
+  creado_en     TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE RESTRICT,
   CHECK (fecha_fin >= fecha_inicio)
 );
@@ -90,11 +104,15 @@ CREATE TABLE IF NOT EXISTS citas (
   servicio_id    BIGINT       NOT NULL,               -- primer servicio de la cita
   cliente_id     BIGINT       NOT NULL,
   barbero_id     BIGINT       NOT NULL,
-  creado_en      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  creado_en      TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  recordatorio_enviado_en    TIMESTAMP(6) NULL,
+  recordatorio_bloqueado_en  TIMESTAMP(6) NULL,
   INDEX (barbero_id, fecha),
   FOREIGN KEY (servicio_id) REFERENCES servicios(id),
   FOREIGN KEY (cliente_id)  REFERENCES clientes(id),
-  FOREIGN KEY (barbero_id)  REFERENCES barberos(id)
+  FOREIGN KEY (barbero_id)  REFERENCES barberos(id),
+  CHECK (estado IN ('pendiente','confirmada','completada','cancelada')),
+  CHECK (hora_inicio < hora_fin)
 );
 
 -- Una cita puede tener varios servicios.
@@ -103,13 +121,14 @@ CREATE TABLE IF NOT EXISTS cita_servicios (
   cita_id           BIGINT         NOT NULL,
   servicio_id       BIGINT         NOT NULL,
   orden             SMALLINT       NOT NULL DEFAULT 1,
-  precio            DECIMAL(10,2)  NOT NULL DEFAULT 0,
+  precio            DECIMAL(30,12) NOT NULL DEFAULT 0,
   duracion_minutos  INT            NOT NULL,
   PRIMARY KEY (cita_id, servicio_id),
   FOREIGN KEY (cita_id)     REFERENCES citas(id) ON DELETE CASCADE,
-  FOREIGN KEY (servicio_id) REFERENCES servicios(id)
+  FOREIGN KEY (servicio_id) REFERENCES servicios(id),
+  CHECK (precio >= 0),
+  CHECK (duracion_minutos > 0)
 );
-
 
 -- D-04: una fila por fecha para serializar reagendamientos con SELECT ... FOR UPDATE.
 CREATE TABLE IF NOT EXISTS bloqueos_fecha (
@@ -445,20 +464,3 @@ SELECT b.id AS barbero_id, b.nombre AS barbero, u.correo, u.ultimo_ingreso,
 FROM barberos b
 LEFT JOIN perfiles p ON p.barbero_id = b.id
 LEFT JOIN usuarios u ON u.id = p.id;
-
-ALTER TABLE barberos ADD telefono TEXT, ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
-ALTER TABLE clientes MODIFY correo VARCHAR(100) NOT NULL, ADD email TEXT,
-  ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  ADD correo_normalizado VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(correo))) STORED UNIQUE;
-ALTER TABLE servicios MODIFY precio DECIMAL(30,12) NOT NULL,
-  MODIFY descripcion TEXT, MODIFY creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
-ALTER TABLE usuarios MODIFY correo VARCHAR(100) NULL, MODIFY contrasena VARCHAR(128) NULL;
-ALTER TABLE perfiles ADD uuid_origen CHAR(36) UNIQUE,
-  ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
-ALTER TABLE vacaciones_barberos ADD creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6);
-ALTER TABLE citas MODIFY creado_en TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  ADD recordatorio_enviado_en TIMESTAMP(6) NULL, ADD recordatorio_bloqueado_en TIMESTAMP(6) NULL,
-  ADD CHECK (estado IN ('pendiente','confirmada','completada','cancelada')),
-  ADD CHECK (hora_inicio < hora_fin);
-ALTER TABLE cita_servicios MODIFY precio DECIMAL(30,12) NOT NULL DEFAULT 0,
-  ADD CHECK (precio >= 0), ADD CHECK (duracion_minutos > 0);
