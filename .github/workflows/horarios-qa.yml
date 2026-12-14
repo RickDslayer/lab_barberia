@@ -37,6 +37,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -72,9 +76,36 @@ jobs:
       - name: Versiones y pruebas
         run: |
           java -version
-          bash mvnw -version
-          bash mvnw clean test
-          bash mvnw verify
+          # El runner puede sufrir un fallo transitorio descargando Maven Central.
+          # Reintentar únicamente el arranque del wrapper, nunca las pruebas.
+          maven=(bash mvnw)
+          listo=false
+          for intento in 1 2 3; do
+            if MVNW_VERBOSE=true bash mvnw -version; then
+              listo=true
+              break
+            fi
+            sleep $((intento * 2))
+          done
+          if [ "$listo" != true ]; then
+            export MVNW_REPOURL=https://repo1.maven.org/maven2
+            if MVNW_VERBOSE=true bash mvnw -version; then
+              listo=true
+            fi
+          fi
+          if [ "$listo" != true ]; then
+            # Solo permitir la distribución del runner si coincide con la versión fijada.
+            unset MVNW_REPOURL
+            if mvn -version | grep -q 'Apache Maven 3\.9\.11'; then
+              echo "::warning::No se pudo descargar el wrapper; se usa Maven 3.9.11 preinstalado."
+              maven=(mvn)
+            else
+              echo "::error::No está disponible Maven 3.9.11; no se ejecutaron las pruebas Java."
+              exit 1
+            fi
+          fi
+          "${maven[@]}" clean test
+          "${maven[@]}" verify
       - name: Pruebas de JavaScript
         if: always()
         run: |
