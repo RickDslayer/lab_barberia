@@ -29,6 +29,24 @@ public class Usuarios {
     protected Usuarios() {
     }
 
+    public Usuarios(String correo, String contrasena) {
+        asignarCredenciales(correo, contrasena);
+    }
+
+    // Una cuenta importada puede tener correo o contraseña vacíos: queda pendiente de aprovisionar.
+    public boolean tieneCredenciales() {
+        return correo != null && contrasena != null;
+    }
+
+    public boolean sinCredenciales() {
+        return correo == null && contrasena == null;
+    }
+
+    public void asignarCredenciales(String correo, String contrasena) {
+        this.correo = correo;
+        this.contrasena = contrasena;
+    }
+
     // Una cuenta importada sin credenciales nunca coincide.
     public boolean tieneContrasena(String candidata) {
         return contrasena != null && contrasena.equals(candidata);

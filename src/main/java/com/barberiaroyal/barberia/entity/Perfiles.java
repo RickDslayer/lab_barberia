@@ -25,7 +25,26 @@ public class Perfiles {
     @JoinColumn(name = "barbero_id", unique = true)
     private Barberos barbero;
 
+    // Identificador de Supabase de un perfil importado.
+    @Column(name = "uuid_origen", unique = true, columnDefinition = "char(36)")
+    private String uuidOrigen;
+
     protected Perfiles() {
+    }
+
+    public static Perfiles barbero(Usuarios usuario, Barberos barbero) {
+        return new Perfiles(usuario, barbero.getNombre(), "barbero", barbero);
+    }
+
+    public static Perfiles admin(Usuarios usuario, String nombre) {
+        return new Perfiles(usuario, nombre, "admin", null);
+    }
+
+    private Perfiles(Usuarios usuario, String nombre, String rol, Barberos barbero) {
+        this.usuario = usuario;
+        this.nombre = nombre;
+        this.rol = rol;
+        this.barbero = barbero;
     }
 
     public boolean esBarbero() {

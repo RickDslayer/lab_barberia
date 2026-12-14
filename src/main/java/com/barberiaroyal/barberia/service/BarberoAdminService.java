@@ -3,10 +3,13 @@ package com.barberiaroyal.barberia.service;
 import com.barberiaroyal.barberia.dto.barbero.*;
 import com.barberiaroyal.barberia.entity.Barberos;
 import com.barberiaroyal.barberia.repository.BarberoRepository;
+import com.barberiaroyal.barberia.repository.CitasRepository;
+import com.barberiaroyal.barberia.repository.HorarioRepository;
+import com.barberiaroyal.barberia.repository.PerfilRepository;
+import com.barberiaroyal.barberia.repository.VacacionRepository;
 import jakarta.persistence.EntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,12 +18,19 @@ import java.util.*;
 @Service
 public class BarberoAdminService {
     private final BarberoRepository repo;
-    private final JdbcTemplate jdbc;
+    private final CitasRepository citas;
+    private final PerfilRepository perfiles;
+    private final HorarioRepository horarios;
+    private final VacacionRepository vacaciones;
     private final EntityManager em;
 
-    public BarberoAdminService(BarberoRepository repo, JdbcTemplate jdbc, EntityManager em) {
+    public BarberoAdminService(BarberoRepository repo, CitasRepository citas, PerfilRepository perfiles,
+                               HorarioRepository horarios, VacacionRepository vacaciones, EntityManager em) {
         this.repo = repo;
-        this.jdbc = jdbc;
+        this.citas = citas;
+        this.perfiles = perfiles;
+        this.horarios = horarios;
+        this.vacaciones = vacaciones;
         this.em = em;
     }
 
@@ -48,12 +58,10 @@ public class BarberoAdminService {
     public void eliminar(long id) {
         Barberos b = buscar(id);
         List<String> referencias = new ArrayList<>();
-        for (String tabla : List.of("citas", "perfiles", "horarios_barberos", "vacaciones_barberos")) {
-            if (Boolean.TRUE.equals(jdbc.queryForObject(
-                    "SELECT EXISTS(SELECT 1 FROM " + tabla + " WHERE barbero_id = ?)", Boolean.class, id))) {
-                referencias.add(tabla);
-            }
-        }
+        if (citas.existsByBarberos_Id(id)) referencias.add("citas");
+        if (perfiles.existsByBarbero_Id(id)) referencias.add("perfiles");
+        if (horarios.existsByBarberoId(id)) referencias.add("horarios_barberos");
+        if (vacaciones.existsByBarberoId(id)) referencias.add("vacaciones_barberos");
         if (!referencias.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "El barbero tiene referencias en " + String.join(", ", referencias) + ". Desactívalo para conservar su historial.");
@@ -73,12 +81,7 @@ public class BarberoAdminService {
     }
 
     private BarberoResponse respuesta(Barberos b) {
-        var horarios = jdbc.query("""
-                SELECT dia_semana, hora_inicio, hora_fin, activo
-                FROM horarios_barberos WHERE barbero_id = ?
-                ORDER BY dia_semana, hora_inicio
-                """, (rs, n) -> new BarberoResponse.Jornada(rs.getInt(1), rs.getString(2),
-                rs.getString(3), rs.getBoolean(4)), b.getId());
-        return new BarberoResponse(b.getId(), b.getNombre(), b.getTelefono(), b.isActivo(), b.getCreadoEn(), horarios);
+        return new BarberoResponse(b.getId(), b.getNombre(), b.getTelefono(), b.isActivo(), b.getCreadoEn(),
+                horarios.jornadas(b.getId()));
     }
 }
