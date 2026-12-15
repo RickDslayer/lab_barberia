@@ -1,5 +1,6 @@
 package com.barberiaroyal.barberia;
 
+import com.barberiaroyal.barberia.exception.TurnoOcupadoException;
 import com.barberiaroyal.barberia.dto.vacacion.*;
 import com.barberiaroyal.barberia.exception.VacacionInvalidaException;
 import com.barberiaroyal.barberia.service.VacacionAdminService;
@@ -336,7 +337,9 @@ class VacacionMysqlTest {
             assertEquals(resultado.getLast()==200?1L:0L,citas);
             assertEquals(citas,afectadas.get());
             assertEquals("aprobado",servicio.listar(a()).getFirst().estado());
-            assertThrows(ResponseStatusException.class,()->reservas.crear(solicitud));
+            // Si la reserva ganó la carrera, el turno ya está ocupado (409); si no, la vacación lo impide.
+            Class<? extends RuntimeException> rechazo=citas==1?TurnoOcupadoException.class:ResponseStatusException.class;
+            assertThrows(rechazo,()->reservas.crear(solicitud));
             assertEquals(citas,jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE barbero_id=?",Long.class,b));
         } finally {
             jdbc.update("DELETE FROM cita_servicios WHERE cita_id IN (SELECT id FROM citas WHERE barbero_id=?)",b);
