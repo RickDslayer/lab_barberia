@@ -5,7 +5,6 @@ import com.barberiaroyal.barberia.service.AgendaConsultaService;
 import com.barberiaroyal.barberia.service.CitaAdminService;
 import com.barberiaroyal.barberia.service.ReprogramacionService;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -84,19 +83,5 @@ public class AgendaController {
                 request.getFecha(),
                 request.getHora(),
                 request.getOriginal());
-    }
-
-    // Obtener el token CSRF para las peticiones del administrador.
-    @GetMapping("/api/admin/csrf")
-    public CsrfToken obtenerCsrf(CsrfToken token) {
-
-        return token;
-    }
-
-    // Ruta usada por reagendamiento-admin.js para obtener el mismo token.
-    @GetMapping("/api/admin/citas/csrf")
-    public CsrfToken obtenerCsrfCitas(CsrfToken token) {
-
-        return token;
     }
 }

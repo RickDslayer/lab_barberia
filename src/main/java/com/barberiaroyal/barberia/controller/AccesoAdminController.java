@@ -3,6 +3,7 @@ package com.barberiaroyal.barberia.controller;
 import java.util.List;
 
 import com.barberiaroyal.barberia.service.AccesoAdminService;
+import com.barberiaroyal.barberia.service.Claves;
 import com.barberiaroyal.barberia.service.AccesoAdminService.Acceso;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -24,18 +25,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccesoAdminController {
 
     private static final String CORREO = "Escribe un correo válido de hasta 100 caracteres.";
-    private static final String CLAVE = "La contraseña debe tener entre 8 y 128 caracteres.";
+    private static final String CLAVE = Claves.LONGITUD;
 
     public record AltaAcceso(@NotBlank(message = CORREO) @Email(message = CORREO) @Size(max = 100, message = CORREO)
                              String correo,
-                             @NotBlank(message = CLAVE) @Size(min = 8, max = 128, message = CLAVE) String contrasena) {
+                             @NotBlank(message = CLAVE) @Size(min = 8, max = 72, message = CLAVE) String contrasena) {
         public AltaAcceso {
             // Los espacios alrededor del correo no cuentan; la validación se aplica al valor recortado.
             correo = correo == null ? null : correo.strip();
         }
     }
 
-    public record NuevaClave(@NotBlank(message = CLAVE) @Size(min = 8, max = 128, message = CLAVE)
+    public record NuevaClave(@NotBlank(message = CLAVE) @Size(min = 8, max = 72, message = CLAVE)
                              String contrasena) {}
 
     private final AccesoAdminService accesos;

@@ -5,7 +5,6 @@ import com.barberiaroyal.barberia.dto.servicio.ServicioResponse;
 import com.barberiaroyal.barberia.service.ServicioService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 import java.util.List;
@@ -18,10 +17,6 @@ public class ServicioController {
 
     @GetMapping
     public List<ServicioResponse> listar() { return service.listar(); }
-
-    // Token de la sesión actual; solo accesible al administrador.
-    @GetMapping("/csrf")
-    public CsrfToken csrf(CsrfToken token) { return token; }
 
     @PostMapping
     public ResponseEntity<ServicioResponse> crear(@Valid @RequestBody ServicioDTO dto) {

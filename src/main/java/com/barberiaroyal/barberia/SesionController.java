@@ -1,86 +1,59 @@
 package com.barberiaroyal.barberia;
 
-import java.util.List;
-import java.util.Locale;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import com.barberiaroyal.barberia.entity.Perfiles;
+import com.barberiaroyal.barberia.service.JwtService;
 import com.barberiaroyal.barberia.service.SesionService;
 
+/**
+ * Sesión con JWT. POST comprueba correo y contraseña y devuelve el token Bearer;
+ * GET devuelve el perfil del token recibido. No hay sesión en el servidor: para cerrar
+ * la sesión, el navegador descarta el token (que caduca solo al cumplir su vigencia).
+ */
 @RestController
 @RequestMapping("/api/sesion")
 class SesionController {
     private final SesionService sesiones;
+    private final JwtService tokens;
 
-    SesionController(SesionService sesiones) {
+    SesionController(SesionService sesiones, JwtService tokens) {
         this.sesiones = sesiones;
-    }
-
-    @GetMapping("/csrf")
-    CsrfToken csrf(CsrfToken token, HttpServletResponse respuesta) {
-        respuesta.setHeader("Cache-Control", "no-store");
-        return token;
-    }
-
-    @GetMapping
-    Perfil actual(@AuthenticationPrincipal Perfil perfil, HttpServletResponse respuesta) {
-        respuesta.setHeader("Cache-Control", "no-store");
-        return perfil;
-    }
-
-    @DeleteMapping
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void cerrar(HttpServletRequest peticion, HttpServletResponse respuesta, Authentication autenticacion) {
-        new SecurityContextLogoutHandler().logout(peticion, respuesta, autenticacion);
-        respuesta.setHeader("Cache-Control", "no-store");
+        this.tokens = tokens;
     }
 
     @PostMapping
-    Perfil iniciar(@Valid @RequestBody Login datos, HttpServletRequest peticion, HttpServletResponse respuesta) {
+    Sesion iniciar(@Valid @RequestBody Login datos, HttpServletResponse respuesta) {
         Perfiles cuenta = sesiones.iniciar(datos.correo(), datos.contrasena(), datos.panel());
-        Perfil perfil = new Perfil(cuenta.getId(), cuenta.getRol(),
-                cuenta.getBarbero() == null ? null : cuenta.getBarbero().getId(),
-                cuenta.nombreVisible(), cuenta.getUsuario().getCorreo());
-
-        if (peticion.getSession(false) != null) {
-            peticion.getSession(false).invalidate();
-        }
-        var contexto = SecurityContextHolder.createEmptyContext();
-        contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                perfil, null, List.of(new SimpleGrantedAuthority("ROLE_" + perfil.rol().toUpperCase(Locale.ROOT)))));
-        SecurityContextHolder.setContext(contexto);
-        new HttpSessionSecurityContextRepository().saveContext(contexto, peticion, respuesta);
+        JwtService.Token token = tokens.emitir(cuenta);
         respuesta.setHeader("Cache-Control", "no-store");
-        return perfil;
+        return new Sesion(token.accessToken(), token.tokenType(), token.expiresIn(), new Perfil(
+                cuenta.getId(), cuenta.getRol(),
+                cuenta.getBarbero() == null ? null : cuenta.getBarbero().getId(),
+                cuenta.nombreVisible(), cuenta.getUsuario().getCorreo()));
+    }
+
+    // El filtro de Resource Server ya validó firma, emisor y vigencia antes de llegar aquí.
+    @GetMapping
+    Perfil actual(@AuthenticationPrincipal Jwt jwt, HttpServletResponse respuesta) {
+        respuesta.setHeader("Cache-Control", "no-store");
+        Number barbero = jwt.getClaim("barberoId");
+        return new Perfil(((Number) jwt.getClaim("usuarioId")).longValue(), jwt.getClaimAsString("rol"),
+                barbero == null ? null : barbero.longValue(), jwt.getClaimAsString("nombre"), jwt.getSubject());
     }
 
     record Login(@NotBlank @Email @Size(max = 100) String correo,
                  @NotBlank @Size(max = 128) String contrasena,
                  @NotBlank @Pattern(regexp = "admin|barbero") String panel) {}
 
-    // getName() devuelve el correo: los módulos de agenda identifican al barbero con Principal.getName().
-    record Perfil(long usuarioId, String rol, Long barberoId, String nombre, String correo)
-            implements java.security.Principal, java.io.Serializable {
-        @Override
-        @com.fasterxml.jackson.annotation.JsonIgnore
-        public String getName() {
-            return correo;
-        }
-    }
+    record Sesion(String accessToken, String tokenType, long expiresIn, Perfil perfil) {}
 
+    record Perfil(long usuarioId, String rol, Long barberoId, String nombre, String correo) {}
 }

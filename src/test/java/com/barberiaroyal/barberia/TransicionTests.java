@@ -22,7 +22,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -85,7 +84,7 @@ class TransicionTests {
             String hora = id == 96001 ? "14:00" : "16:00";
 
             mvc.perform(patch("/api/admin/citas/" + id + "/horario")
-                            .with(user("admin").roles("ADMIN")).with(csrf())
+                            .with(user("admin").roles("ADMIN"))
                             .contentType("application/json")
                             .content("{\"fecha\":\"2030-01-09\",\"hora\":\"" + hora
                                     + "\",\"original\":{\"fecha\":\"2030-01-07\"," + original + "}}"))
@@ -104,7 +103,7 @@ class TransicionTests {
         var detalleAntes = detalle(96001);
 
         mvc.perform(post("/api/barbero/citas/96001/finalizacion")
-                        .with(user("uno.transicion@example.test").roles("BARBERO")).with(csrf()))
+                        .with(user("uno.transicion@example.test").roles("BARBERO")))
                 .andExpect(status().isOk());
 
         var despues = historico(96001);
@@ -128,17 +127,17 @@ class TransicionTests {
                 .andExpect(jsonPath("$.codigo").value("FORBIDDEN"));
         // Cita ajena: el barbero dos no puede completar la del barbero uno.
         mvc.perform(post("/api/barbero/citas/96001/finalizacion")
-                        .with(user("dos.transicion@example.test").roles("BARBERO")).with(csrf()))
+                        .with(user("dos.transicion@example.test").roles("BARBERO")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.codigo").value("NOT_FOUND"))
                 .andExpect(jsonPath("$.mensaje").value("Cita no encontrada"));
         mvc.perform(post("/api/barbero/citas/96004/finalizacion")
-                        .with(user("dos.transicion@example.test").roles("BARBERO")).with(csrf()))
+                        .with(user("dos.transicion@example.test").roles("BARBERO")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value("CONFLICT"))
                 .andExpect(jsonPath("$.errores").isMap());
         mvc.perform(patch("/api/admin/citas/96001/horario")
-                        .with(user("admin").roles("ADMIN")).with(csrf())
+                        .with(user("admin").roles("ADMIN"))
                         .contentType("application/json").content("{no es json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("BAD_REQUEST"));
@@ -146,11 +145,11 @@ class TransicionTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.pagina").exists());
         mvc.perform(post("/api/admin/barberos/96001/acceso")
-                        .with(user("admin").roles("ADMIN")).with(csrf())
+                        .with(user("admin").roles("ADMIN"))
                         .contentType("application/json").content("{\"correo\":\"x\",\"contrasena\":\"corta\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.correo").value("Escribe un correo válido de hasta 100 caracteres."))
-                .andExpect(jsonPath("$.errores.contrasena").value("La contraseña debe tener entre 8 y 128 caracteres."));
+                .andExpect(jsonPath("$.errores.contrasena").value("La contraseña debe tener entre 8 y 72 caracteres."));
     }
 
     @Test

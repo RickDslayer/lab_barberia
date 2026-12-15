@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * A-05: cuentas de acceso de los barberos (usuarios + perfiles) en MySQL local.
- * Las contraseñas de práctica se guardan en texto plano, igual que en el inicio de sesión local.
+ * Las contraseñas se guardan como hash BCrypt (Claves.cifrar), el mismo que comprueba el login.
  */
 @Service
 public class AccesoAdminService {
@@ -35,8 +35,11 @@ public class AccesoAdminService {
     private final BarberoRepository barberos;
     private final PerfilRepository perfiles;
     private final UsuarioRepository usuarios;
+    private final Claves claves;
 
-    public AccesoAdminService(BarberoRepository barberos, PerfilRepository perfiles, UsuarioRepository usuarios) {
+    public AccesoAdminService(BarberoRepository barberos, PerfilRepository perfiles, UsuarioRepository usuarios,
+                              Claves claves) {
+        this.claves = claves;
         this.barberos = barberos;
         this.perfiles = perfiles;
         this.usuarios = usuarios;
@@ -67,6 +70,7 @@ public class AccesoAdminService {
     @Transactional
     public Acceso crearOEnlazar(long barberoId, String correo, String clave) {
         String correoNormalizado = correo.strip().toLowerCase(Locale.ROOT);
+        String hash = claves.cifrar(clave);
 
         Barberos barbero = barberos.bloquear(barberoId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "El barbero no existe."));
@@ -81,12 +85,12 @@ public class AccesoAdminService {
 
         try {
             if (perfil.isEmpty()) {
-                Usuarios cuenta = usuarios.saveAndFlush(new Usuarios(correoNormalizado, clave));
+                Usuarios cuenta = usuarios.saveAndFlush(new Usuarios(correoNormalizado, hash));
                 perfiles.saveAndFlush(Perfiles.barbero(cuenta, barbero));
             } else {
                 // Perfil existente (por ejemplo, importado) sin credenciales: se completa.
                 Usuarios cuenta = perfil.get().getUsuario();
-                cuenta.asignarCredenciales(correoNormalizado, clave);
+                cuenta.asignarCredenciales(correoNormalizado, hash);
                 usuarios.flush();
             }
         } catch (DataIntegrityViolationException e) {
@@ -105,7 +109,7 @@ public class AccesoAdminService {
     /** Cambia solo usuarios.contrasena de la cuenta enlazada al barbero. */
     @Transactional
     public void cambiarClave(long barberoId, String clave) {
-        if (usuarios.cambiarClaveDeBarbero(barberoId, clave) == 0) {
+        if (usuarios.cambiarClaveDeBarbero(barberoId, claves.cifrar(clave)) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El barbero no tiene una cuenta de acceso.");
         }
     }

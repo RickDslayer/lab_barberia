@@ -19,8 +19,8 @@
     try {
       return await window.api[method.toLowerCase()](base + path, body);
     } catch (error) {
-      // api.js ya traduce errores HTTP y la mayoría de errores de red; el token CSRF
-      // también puede fallar antes de que se realice la petición de escritura.
+      // api.js ya traduce errores HTTP y la mayoría de errores de red; esto cubre
+      // cualquier TypeError restante antes de que se realice la petición.
       if (error instanceof TypeError) throw new window.api.ApiError(0);
       throw error;
     }

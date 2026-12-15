@@ -58,7 +58,8 @@
 
             const respuesta = await fetch(
                 `/api/admin/citas/${citaSeleccionada.id}/opciones` +
-                `?fecha=${encodeURIComponent(newDate.value)}`
+                `?fecha=${encodeURIComponent(newDate.value)}`,
+                { headers: api.autorizacion(), cache: "no-store" }
             );
 
             if (solicitud !== solicitudOpciones) {
@@ -122,21 +123,7 @@
 
         try {
 
-            // Obtener el token CSRF.
-            const respuestaToken = await fetch(
-                "/api/admin/citas/csrf"
-            );
-
-            if (!respuestaToken.ok) {
-
-                throw new Error(
-                    "No se pudo obtener el token"
-                );
-            }
-
-            const csrf = await respuestaToken.json();
-
-            // Enviar la solicitud PATCH.
+            // Enviar la solicitud PATCH con el JWT de la sesión.
             const respuesta = await fetch(
                 `/api/admin/citas/${cita.id}/horario`,
                 {
@@ -144,7 +131,7 @@
 
                     headers: {
                         "Content-Type": "application/json",
-                        [csrf.headerName]: csrf.token
+                        ...api.autorizacion()
                     },
 
                     body: JSON.stringify({
