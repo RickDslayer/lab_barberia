@@ -27,3 +27,19 @@ INSERT IGNORE INTO horarios_barberos (barbero_id, dia_semana, hora_inicio, hora_
   (1, 4, '07:00', '19:00'),
   (1, 5, '07:00', '19:00'),
   (1, 6, '07:00', '19:00');
+
+-- Cuentas de acceso para probar los dos paneles (no hace falta el perfil alta-local):
+--   Administrador: admin@barberiaroyal.test   / Admin12345    (admin.html)
+--   Barbero:       barbero@barberiaroyal.test / Barbero12345  (barbero.html, enlazado a Santiago López)
+-- Las contraseñas van como hash BCrypt, el formato que comprueba el inicio de sesión.
+-- Son de desarrollo: cámbialas desde el panel (Accesos) si la base se usa fuera de tu equipo.
+-- Si el correo o el barbero ya tienen cuenta, INSERT IGNORE no cambia nada.
+INSERT IGNORE INTO usuarios (correo, contrasena) VALUES
+  ('admin@barberiaroyal.test',   '$2a$10$S3hqnCMumzXSCBPBunQQteC54snjEpUSQlQuWviQl/hdso/d8VtUC'),
+  ('barbero@barberiaroyal.test', '$2a$10$YyhqVbvaYycwCJtzbziCUe6RlHO9qOaEtDEz4CCNKmHBU9.6f/U4W');
+
+INSERT IGNORE INTO perfiles (id, nombre, rol, barbero_id)
+SELECT id, 'Administrador', 'admin', NULL FROM usuarios WHERE correo = 'admin@barberiaroyal.test';
+
+INSERT IGNORE INTO perfiles (id, nombre, rol, barbero_id)
+SELECT id, 'Santiago López', 'barbero', 1 FROM usuarios WHERE correo = 'barbero@barberiaroyal.test';

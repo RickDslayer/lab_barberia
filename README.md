@@ -49,7 +49,16 @@ El importador usa las mismas variables de usuario, contraseña y puerto que el p
 
 ## Habilitar el acceso local
 
-Con las tablas ya creadas, añade temporalmente el perfil `alta-local` junto con `local` en IntelliJ. Define `BARBERIA_ALTA_CORREO`, `BARBERIA_ALTA_CLAVE` y `BARBERIA_ALTA_NOMBRE` y arranca la aplicación para crear la cuenta inicial de administración. Para habilitar un perfil importado, usa su `BARBERIA_ALTA_UUID` en lugar del nombre, junto con el correo y la clave de esa persona. La operación conserva las credenciales existentes. Retira el perfil de alta y las variables de aprovisionamiento de IntelliJ antes del siguiente arranque.
+`database/02_data.sql` ya crea una cuenta para cada panel, así que no hace falta configurar nada en IntelliJ:
+
+| Panel | Correo | Contraseña |
+| --- | --- | --- |
+| `admin.html` | `admin@barberiaroyal.test` | `Admin12345` |
+| `barbero.html` | `barbero@barberiaroyal.test` | `Barbero12345` (barbero Santiago López) |
+
+Son cuentas de desarrollo: si la base se usa fuera de tu equipo, cambia sus contraseñas desde el panel (Accesos). Desde ese panel también se crean las cuentas de los demás barberos.
+
+Opcional: para crear otra cuenta de administración sin usar SQL, añade temporalmente el perfil `alta-local` junto con `local` en IntelliJ. Define `BARBERIA_ALTA_CORREO`, `BARBERIA_ALTA_CLAVE` y `BARBERIA_ALTA_NOMBRE` y arranca la aplicación para crear la cuenta inicial de administración. Para habilitar un perfil importado, usa su `BARBERIA_ALTA_UUID` en lugar del nombre, junto con el correo y la clave de esa persona. La operación conserva las credenciales existentes. Retira el perfil de alta y las variables de aprovisionamiento de IntelliJ antes del siguiente arranque.
 
 Las contraseñas se guardan como hash BCrypt, nunca en texto plano, y deben tener entre 8 y 72 caracteres. Si tu base tiene cuentas de una versión anterior con la contraseña en texto plano, la aplicación las cifra al arrancar y siguen entrando con la misma contraseña. El procedimiento `crear_acceso_barbero` de `01_schema.sql` guarda lo que recibe: lo normal es dar de alta las cuentas desde el panel (Accesos).
 
