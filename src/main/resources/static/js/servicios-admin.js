@@ -123,7 +123,13 @@
     } catch (error) { errors(error); }
     finally { busy = false; controls(); }
   }
-  $('newServiceBtn').addEventListener('click', () => reset(!form.hidden));
+  // Alterna el formulario: si está oculto lo abre vacío; si está abierto lo cierra.
+  $('newServiceBtn').addEventListener('click', () => {
+    if (busy) return;
+    const abrir = form.hidden;
+    reset(abrir);
+    if (abrir) $('servNombre').focus();
+  });
   $('serviceFormReset').addEventListener('click', () => { if (!busy) reset(); });
   $('openServicesBtn').addEventListener('click', () => { if (!busy) { reset(); load(); } });
   $('servicesClose').addEventListener('click', () => { if (!busy) reset(); });

@@ -82,6 +82,16 @@ test('carga, crea sin doble envío, edita por ID, cambia estado y elimina con el
   assert.ok(e.llamadas.some(x=>x.method==='DELETE'&&x.url===base+'/18'));
   assert.equal(e.eventos.length,4); assert.equal(e.filas().length,1);
 });
+test('el botón Agregar servicio abre y cierra el formulario',async()=>{
+  const e=entorno(); await abrir(e);
+  assert.equal(e.$('serviceForm').hidden,true);
+  e.$('newServiceBtn').fire('click');
+  assert.equal(e.$('serviceForm').hidden,false);
+  assert.equal(e.$('newServiceBtnText').textContent,'Cerrar formulario');
+  e.$('newServiceBtn').fire('click');
+  assert.equal(e.$('serviceForm').hidden,true);
+  assert.equal(e.$('newServiceBtnText').textContent,'Agregar servicio');
+});
 test('409 de referencia permite desactivar sin borrar',async()=>{
   const e=entorno(); await abrir(e);
   e.fail({url:base+'/17',method:'DELETE',status:409,data:{mensaje:'Asociado a citas',errores:{id:'Asociado'}}});
