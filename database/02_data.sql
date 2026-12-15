@@ -1,8 +1,9 @@
 -- Barbería Royal | 02: datos iniciales originales
--- Selecciona barberia y ejecuta después de 01_schema.sql para cargar datos de ejemplo.
+-- Ejecuta después de 01_schema.sql para cargar datos de ejemplo en barberia.
 -- Conserva los precios e IDs originales sin convertir unidades monetarias.
 -- INSERT IGNORE evita duplicados por las claves existentes; no reconcilia cambios locales.
 SET NAMES utf8mb4;
+USE barberia;
 
 /* =============================================================
    5. DATOS INICIALES

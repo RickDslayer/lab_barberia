@@ -46,7 +46,10 @@ jobs:
           node-version: '22'
       - name: Crear esquema de pruebas aislado
         run: |
-          docker exec -i ${{ job.services.mysql.id }} mysql -uroot -pqa-only-root barberia_test < database/01_schema.sql
+          # El esquema crea y selecciona barberia; en CI se aplica a barberia_test.
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS barberia /CREATE DATABASE IF NOT EXISTS barberia_test /' \
+              -e 's/^USE barberia;$/USE barberia_test;/' database/01_schema.sql \
+            | docker exec -i ${{ job.services.mysql.id }} mysql -uroot -pqa-only-root
       - name: Verificar que el esquema protege el historial de barberos
         run: |
           set -e
