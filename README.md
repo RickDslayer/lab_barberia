@@ -11,17 +11,12 @@ El proyecto conserva las tres interfaces originales, estilos e imagen. El JavaSc
 ## Ejecutar
 Instala MySQL Community Server **8.4 LTS** como servicio local. En Windows puedes usar el instalador MSI de MySQL Server y MySQL Configurator. Selecciona TCP/IP y el puerto 3306. En macOS o Linux, inicia el servicio de MySQL 8.4 con el gestor de tu instalación.
 
-Abre MySQL Workbench o el cliente `mysql` como administrador y crea las bases locales.
+Abre MySQL Workbench o el cliente `mysql` como administrador y ejecuta cada archivo completo (en Workbench, el rayo «Execute»; no hace falta seleccionar una base antes).
 
-```sql
-CREATE DATABASE IF NOT EXISTS barberia CHARACTER SET utf8mb4;
-CREATE DATABASE IF NOT EXISTS barberia_test CHARACTER SET utf8mb4;
-```
-
-1. Selecciona `barberia` y ejecuta [database/01_schema.sql](database/01_schema.sql). Si vas a ejecutar las pruebas, repite el script con `barberia_test` seleccionada. Ejecuta el esquema una sola vez por base vacía.
+1. Ejecuta [database/01_schema.sql](database/01_schema.sql). Crea la base `barberia`, la selecciona y crea sus tablas. Para las pruebas, cambia `barberia` por `barberia_test` en sus líneas `CREATE DATABASE` y `USE`, y ejecútalo otra vez.
 2. Ejecuta [database/03_user.sql](database/03_user.sql) para crear los usuarios y guarda las contraseñas aleatorias que devuelva MySQL. Si ya existen, puedes usar sus contraseñas actuales.
-3. Para cargar datos de ejemplo, selecciona `barberia` y ejecuta [database/02_data.sql](database/02_data.sql).
-4. La carpeta `database` tiene solo tres scripts: esquema, datos y usuarios. `01_schema.sql` ya incluye todos los cambios de las tareas, así que no hay scripts de actualización. Si tu base se creó con una versión anterior del esquema, respáldala si necesitas sus datos, bórrala (`DROP DATABASE barberia;`) y repite los pasos 1 y 3. No ejecutes `01_schema.sql` sobre una base que ya tiene tablas.
+3. Para cargar datos de ejemplo, ejecuta [database/02_data.sql](database/02_data.sql).
+4. La carpeta `database` tiene solo tres scripts: esquema, datos y usuarios. `01_schema.sql` ya incluye todos los cambios de las tareas, así que no hay scripts de actualización. Si tu base se creó con una versión anterior del esquema, respáldala si necesitas sus datos, bórrala (`DROP DATABASE barberia;`) y repite los pasos 1 y 3. Si la base ya tiene tablas, `01_schema.sql` se detiene con un aviso antes de crear nada.
 
 Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia`. También puedes exportarla en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
 

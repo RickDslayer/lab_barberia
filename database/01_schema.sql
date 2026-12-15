@@ -1,9 +1,29 @@
 -- Barbería Royal | 01: esquema completo para MySQL 8.4
--- Selecciona barberia o barberia_test y ejecuta una vez sobre la base vacía.
+-- Ejecuta el archivo completo (en Workbench, el rayo «Execute»); crea y selecciona la base barberia.
+-- Para la base de pruebas, cambia barberia por barberia_test en las dos líneas de CREATE DATABASE y USE.
 -- Incluye todos los cambios de las tareas (A-02 … C-06); no hay scripts de actualización aparte.
--- Si tu base es anterior, respáldala, bórrala y vuelve a crearla con este archivo y 02_data.sql.
+-- Si la base ya tiene tablas (por ejemplo, de una versión anterior), el script se detiene sin tocar nada:
+-- respáldala si necesitas sus datos, ejecuta DROP DATABASE barberia; y vuelve a ejecutar este archivo.
 SET NAMES utf8mb4;
 SET SESSION default_storage_engine = InnoDB;
+
+CREATE DATABASE IF NOT EXISTS barberia CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE barberia;
+
+-- Comprobación previa: el esquema solo se crea sobre una base vacía.
+DROP PROCEDURE IF EXISTS comprobar_base_vacia;
+DELIMITER $$
+CREATE PROCEDURE comprobar_base_vacia()
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables
+             WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
+      'La base ya tiene tablas: respáldala si hace falta, bórrala con DROP DATABASE y vuelve a ejecutar 01_schema.sql.';
+  END IF;
+END$$
+DELIMITER ;
+CALL comprobar_base_vacia();
+DROP PROCEDURE comprobar_base_vacia;
 
 /* =============================================================
    1. TABLAS
