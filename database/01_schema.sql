@@ -424,6 +424,8 @@ BEGIN
 END$$
 
 -- Crea la cuenta de acceso de un barbero para el ejercicio local.
+-- p_contrasena se guarda tal cual: pasa un hash BCrypt. Si pasas texto plano, la aplicación
+-- lo cifra al arrancar (MigracionClaves). Lo normal es crear las cuentas desde el panel.
 DROP PROCEDURE IF EXISTS crear_acceso_barbero$$
 CREATE PROCEDURE crear_acceso_barbero(
   IN p_correo VARCHAR(100), IN p_contrasena VARCHAR(128), IN p_barbero_id BIGINT

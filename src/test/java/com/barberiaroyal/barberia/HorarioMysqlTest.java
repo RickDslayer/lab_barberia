@@ -120,17 +120,17 @@ class HorarioMysqlTest {
         String json="""
             [{"dia":2,"activo":false,"bloques":[{"inicio":"09:00","fin":"24:00"}]}]
             """;
-        mvc.perform(put(ruta).with(csrf()).contentType("application/json").content(json))
+        mvc.perform(put(ruta).contentType("application/json").content(json))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(put(ruta).with(user("qa").roles("BARBERO")).with(csrf()).contentType("application/json").content(json))
+        mvc.perform(put(ruta).with(user("qa").roles("BARBERO")).contentType("application/json").content(json))
                 .andExpect(status().isForbidden());
-        mvc.perform(put(ruta).with(user("qa").roles("ADMIN")).contentType("application/json").content(json))
-                .andExpect(status().isForbidden());
-        mvc.perform(put(ruta).with(user("qa").roles("ADMIN")).with(csrf()).contentType("application/json").content("{"))
+        mvc.perform(put(ruta).with(TokensPrueba.bearer("no.es.un-jwt")).contentType("application/json").content(json))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put(ruta).with(user("qa").roles("ADMIN")).contentType("application/json").content("{"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(put("/api/admin/barberos/-1/horario").with(user("qa").roles("ADMIN")).with(csrf()).contentType("application/json").content(json))
+        mvc.perform(put("/api/admin/barberos/-1/horario").with(user("qa").roles("ADMIN")).contentType("application/json").content(json))
                 .andExpect(status().isNotFound());
-        mvc.perform(put(ruta).with(user("qa").roles("ADMIN")).with(csrf()).contentType("application/json").content(json))
+        mvc.perform(put(ruta).with(user("qa").roles("ADMIN")).contentType("application/json").content(json))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[3].horaFin").value("24:00:00"))
                 .andExpect(jsonPath("$[3].activo").value(false));
         mvc.perform(get("/api/admin/barberos").with(user("qa").roles("ADMIN")))

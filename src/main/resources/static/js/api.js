@@ -3,9 +3,11 @@
  *   const lista = await api.get('/api/admin/accesos');
  *   await api.post('/api/admin/barberos/1/acceso', { correo, contrasena });
  *
- * Solo admite rutas locales que empiezan por /api/. Las operaciones que modifican datos
- * envían el token CSRF de la sesión. Un error lanza ApiError con status, codigo, mensaje
- * y errores por campo, el mismo formato que devuelve ErroresApi en el servidor.
+ * Solo admite rutas locales que empiezan por /api/. Si hay sesión iniciada, cada petición
+ * envía el JWT en la cabecera Authorization: Bearer <token>. El token vive solo en la
+ * memoria de esta pestaña (no localStorage, sessionStorage ni cookies): al recargar o
+ * cerrar la pestaña hay que volver a iniciar sesión. Un error lanza ApiError con status,
+ * codigo, mensaje y errores por campo, el mismo formato que devuelve ErroresApi en el servidor.
  */
 (() => {
   'use strict';
@@ -30,29 +32,31 @@
     }
   }
 
-  async function csrf(signal) {
-    let respuesta;
-    try {
-      respuesta = await fetch('/api/sesion/csrf', { credentials: 'same-origin', cache: 'no-store', signal });
-    } catch {
-      throw new ApiError(0);
-    }
-    if (!respuesta.ok) throw new ApiError(respuesta.status);
-    const { headerName, token } = await respuesta.json();
-    return { [headerName]: token };
+  // JWT de la sesión actual; lo guarda sesion.js al iniciar sesión.
+  let token = null;
+
+  function autorizacion() {
+    return token ? { Authorization: 'Bearer ' + token } : {};
+  }
+
+  // Captura el token de una sesión de panel. Si después se inicia otra sesión en la pestaña,
+  // las escrituras que usen esta captura siguen enviando el token anterior, no el nuevo.
+  async function proteccionSesion() {
+    if (!token) throw new ApiError(401);
+    return autorizacion();
   }
 
   async function pedir(metodo, ruta, cuerpo, { signal, proteccionSesion, ifMatch } = {}) {
     if (!/^\/api\//.test(ruta)) throw new Error('api.js solo consume la API local: ' + ruta);
     const cabeceras = { Accept: 'application/json' };
-    if (metodo !== 'GET') Object.assign(cabeceras, proteccionSesion || await csrf(signal));
+    Object.assign(cabeceras, proteccionSesion || autorizacion());
     if (ifMatch !== undefined) cabeceras['If-Match'] = ifMatch;
     if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
 
     let respuesta;
     try {
       respuesta = await fetch(ruta, {
-        method: metodo, headers: cabeceras, credentials: 'same-origin', cache: 'no-store', signal,
+        method: metodo, headers: cabeceras, cache: 'no-store', signal,
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)
       });
     } catch {
@@ -66,9 +70,11 @@
 
   window.api = Object.freeze({
     ApiError,
-    // Capturar el token una vez para una sesión de panel. Un token de la sesión anterior no
-    // autoriza escrituras después de que el servidor invalida esa sesión.
-    proteccionSesion: ({ signal } = {}) => csrf(signal),
+    proteccionSesion,
+    autorizacion,
+    usarToken: nuevo => { token = typeof nuevo === 'string' && nuevo ? nuevo : null; },
+    olvidarToken: () => { token = null; },
+    tieneToken: () => token !== null,
     get: (ruta, opciones) => pedir('GET', ruta, undefined, opciones),
     post: (ruta, cuerpo, opciones) => pedir('POST', ruta, cuerpo, opciones),
     put: (ruta, cuerpo, opciones) => pedir('PUT', ruta, cuerpo, opciones),

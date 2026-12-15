@@ -18,9 +18,9 @@ Abre MySQL Workbench o el cliente `mysql` como administrador y ejecuta cada arch
 3. Para cargar datos de ejemplo, ejecuta [database/02_data.sql](database/02_data.sql).
 4. La carpeta `database` tiene solo tres scripts: esquema, datos y usuarios. `01_schema.sql` ya incluye todos los cambios de las tareas, así que no hay scripts de actualización. Si tu base se creó con una versión anterior del esquema, respáldala si necesitas sus datos, bórrala (`DROP DATABASE barberia;`) y repite los pasos 1 y 3. Si la base ya tiene tablas, `01_schema.sql` se detiene con un aviso antes de crear nada.
 
-Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia`. También puedes exportarla en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
+Abre `pom.xml` en IntelliJ con JDK 21. En la configuración de ejecución de `BarberiaApplication`, define `SPRING_DATASOURCE_PASSWORD` con la clave del usuario `barberia` y `BARBERIA_JWT_SECRET` con un texto aleatorio de al menos 32 caracteres (la clave que firma los tokens de sesión; sin ella la aplicación no arranca). Por ejemplo, genera uno con `openssl rand -base64 48`. Cada persona usa el suyo y nunca se sube a Git. También puedes exportarlas en tu terminal y ejecutar `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). El perfil predeterminado `local` conecta a `127.0.0.1:3306/barberia`. Puedes ajustar `MYSQL_PORT` o proporcionar `SPRING_DATASOURCE_URL` y `SPRING_DATASOURCE_USERNAME` para otra instalación.
 
-Para las pruebas define `MYSQL_TEST_PASSWORD` con la segunda clave y ejecuta `./mvnw test` (Windows: `mvnw.cmd test`). Las pruebas usan la base local `barberia_test` y su propio usuario. Si configuraste otro puerto o usuario de pruebas, define `MYSQL_TEST_PORT` o `MYSQL_TEST_USER`.
+Para las pruebas define `MYSQL_TEST_PASSWORD` con la segunda clave y ejecuta `./mvnw test` (Windows: `mvnw.cmd test`). Las pruebas usan la base local `barberia_test` y su propio usuario, y una clave JWT de pruebas propia (`src/test/resources/config/application.properties`). Si configuraste otro puerto o usuario de pruebas, define `MYSQL_TEST_PORT` o `MYSQL_TEST_USER`.
 
 - http://localhost:8080/
 - http://localhost:8080/admin.html
@@ -49,15 +49,35 @@ El importador usa las mismas variables de usuario, contraseña y puerto que el p
 
 ## Habilitar el acceso local
 
-Con las tablas ya creadas, añade temporalmente el perfil `alta-local` junto con `local` en IntelliJ. Define `BARBERIA_ALTA_CORREO`, `BARBERIA_ALTA_CLAVE` y `BARBERIA_ALTA_NOMBRE` y arranca la aplicación para crear la cuenta inicial de administración. Para habilitar un perfil importado, usa su `BARBERIA_ALTA_UUID` en lugar del nombre, junto con el correo y la clave de esa persona. La operación conserva las credenciales existentes. Retira el perfil de alta y las variables de aprovisionamiento de IntelliJ antes del siguiente arranque.
+`database/02_data.sql` ya crea una cuenta para cada panel, así que no hace falta configurar nada en IntelliJ:
 
-Las cuentas de este ejercicio usan contraseñas de prueba en texto plano.
+| Panel | Correo | Contraseña |
+| --- | --- | --- |
+| `admin.html` | `admin@barberiaroyal.test` | `Admin12345` |
+| `barbero.html` | `barbero@barberiaroyal.test` | `Barbero12345` (barbero Santiago López) |
+
+Son cuentas de desarrollo: si la base se usa fuera de tu equipo, cambia sus contraseñas desde el panel (Accesos). Desde ese panel también se crean las cuentas de los demás barberos.
+
+Opcional: para crear otra cuenta de administración sin usar SQL, añade temporalmente el perfil `alta-local` junto con `local` en IntelliJ. Define `BARBERIA_ALTA_CORREO`, `BARBERIA_ALTA_CLAVE` y `BARBERIA_ALTA_NOMBRE` y arranca la aplicación para crear la cuenta inicial de administración. Para habilitar un perfil importado, usa su `BARBERIA_ALTA_UUID` en lugar del nombre, junto con el correo y la clave de esa persona. La operación conserva las credenciales existentes. Retira el perfil de alta y las variables de aprovisionamiento de IntelliJ antes del siguiente arranque.
+
+Las contraseñas se guardan como hash BCrypt, nunca en texto plano, y deben tener entre 8 y 72 caracteres. Si tu base tiene cuentas de una versión anterior con la contraseña en texto plano, la aplicación las cifra al arrancar y siguen entrando con la misma contraseña. El procedimiento `crear_acceso_barbero` de `01_schema.sql` guarda lo que recibe: lo normal es dar de alta las cuentas desde el panel (Accesos).
+
+## Inicio de sesión con JWT
+
+La sesión no se guarda en el servidor: se usa un JWT firmado con HS256, igual que en la demo de la clase 08 (Spring Security con `oauth2-resource-server`).
+
+1. `POST /api/sesion` con `{"correo", "contrasena", "panel"}`. Spring Security comprueba la contraseña con BCrypt (`AuthenticationManager` + `DaoAuthenticationProvider` sobre `usuarios` y `perfiles`). Si coincide, la respuesta es `{"accessToken", "tokenType": "Bearer", "expiresIn", "perfil"}`. Responde 401 si el correo o la contraseña no coinciden y 403 si la cuenta no pertenece a ese panel.
+2. Cada petición protegida envía `Authorization: Bearer <accessToken>`. El filtro valida la firma, el emisor (`barberia-royal`) y la caducidad antes de llegar al controller. El rol del token (`admin` o `barbero`) decide el acceso a `/api/admin/**` y `/api/barbero/**`. `GET /api/sesion` devuelve el perfil del token.
+3. El token vive en la memoria de la pestaña (`js/api.js`), no en `localStorage`, `sessionStorage` ni cookies. Recargar o cerrar la pestaña, o pulsar «Cerrar sesión», lo descarta. Cada pestaña tiene su propia sesión.
+4. El token caduca a los `BARBERIA_JWT_TTL_SECONDS` segundos (3600 por defecto, máximo 3600). Al caducar, el panel vuelve al formulario de acceso.
+
+Sin cookie de sesión no hace falta CSRF: los endpoints `.../csrf` ya no existen. Donde `ISSUE-13.md` a `ISSUE-18.md` mencionan CSRF o la sesión HTTP, ahora se usa el token Bearer: sin token o con un token inválido la respuesta es 401, y con un rol que no corresponde, 403.
 
 ## Arranque sin servicios externos (A-06)
 
 La aplicación solo necesita Spring Boot y el MySQL local: Node, `data/citas.json` y Supabase ya no participan en el arranque. Las pantallas consumen únicamente rutas `/api/...` del mismo servidor; `TransicionTests` lo comprueba sobre los archivos estáticos. Las fuentes de Google se cargan sin bloquear el render y, sin Internet, se usan las fuentes de reserva definidas en `css/styles.css`.
 
-- **Adaptador común:** `js/api.js` expone `api.get/post/put/patch/delete`, añade el token CSRF y lanza `api.ApiError` con `status`, `codigo`, `mensaje` y `errores`. Los módulos nuevos deben usarlo en lugar de `fetch` directo.
+- **Adaptador común:** `js/api.js` expone `api.get/post/put/patch/delete`, añade el JWT de la sesión (`Authorization: Bearer`) y lanza `api.ApiError` con `status`, `codigo`, `mensaje` y `errores`. Los módulos nuevos deben usarlo en lugar de `fetch` directo.
 - **Errores JSON:** toda la API responde los errores como `{"status", "codigo", "mensaje", "errores"}` (`ErroresApi`), incluidos 401/403 de seguridad y los avisos `SIGNAL 45000` de los triggers, que llegan como 409 con su mensaje.
 - **Datos sintéticos:** `src/test/resources/datos/transicion.sql` incluye dos barberos con cuenta, los cuatro estados de cita, una cita multiservicio y otra sin detalle, con observaciones y recordatorios nulos y poblados.
 

@@ -14,13 +14,13 @@ function entorno(){
   const res=(status,data)=>({status,ok:status<400,json:async()=>JSON.parse(JSON.stringify(data))});
   w.fetch=async(url,op={})=>{
     const method=op.method||'GET', body=op.body&&JSON.parse(op.body);
-    llamadas.push({url,method,body,csrf:op.headers?.['X-CSRF-TOKEN'],ifMatch:op.headers?.['If-Match']});
-    if(url==='/api/sesion/csrf')return res(200,{headerName:'X-CSRF-TOKEN',token:'qa-'+perfil.usuarioId});
+    llamadas.push({url,method,body,auth:op.headers?.Authorization,ifMatch:op.headers?.['If-Match']});
+    // Solo vale el JWT de la sesión vigente de la pestaña (qa-<usuarioId>).
+    if(op.headers?.Authorization!=='Bearer qa-'+perfil.usuarioId)return res(401,{mensaje:'Token inválido'});
     if(url==='/api/sesion')return res(200,perfil);
     if(url==='/api/admin/barberos')return res(200,[{id:11,nombre:'QA',activo:true},{id:12,nombre:'Histórico',activo:false}]);
     if(url===ruta+'/pendientes/conteo'){if(error?.count){error=null;throw Error('red');}return res(200,{pendientes:filas.filter(x=>x.estado==='pendiente').length});}
     if(method==='GET'){if(demora){const p=demora;demora=null;return p;}return res(200,filas);}
-    if(op.headers['X-CSRF-TOKEN']!=='qa-'+perfil.usuarioId)return res(403,{mensaje:'CSRF inválido'});
     if(error && !error.count){const e=error;error=null;return res(e.status,e);}
     if(demoraEscritura){const p=demoraEscritura;demoraEscritura=null;return p;}
     const escritura=x=>({...x,citasAfectadas:x.estado==='aprobado'?impacto:null});
@@ -30,11 +30,13 @@ function entorno(){
     if(method==='DELETE'){filas=[];return res(204,null);}
     throw Error(url);
   };
-  for(const n of ['api','vacaciones-admin'])w.eval(readFileSync(root+'js/'+n+'.js','utf8'));
+  w.eval(readFileSync(root+'js/api.js','utf8'));
+  w.api.usarToken('qa-'+perfil.usuarioId);
+  w.eval(readFileSync(root+'js/vacaciones-admin.js','utf8'));
   return {w,d,$,llamadas,res,close:()=>w.close(),iniciar:()=>d.dispatchEvent(new w.CustomEvent('barberia:sesion-iniciada',{detail:perfil})),
     verificar:()=>d.dispatchEvent(new w.CustomEvent('barberia:sesion-verificada',{detail:perfil})),
     salir:()=>d.dispatchEvent(new w.Event('barberia:sesion-invalidada')),
-    enviar:()=>$('vacForm').dispatchEvent(new w.Event('submit',{cancelable:true})),perfil:p=>{perfil=p;},fallar:e=>{error=e;},demorar:p=>{demora=p;},impacto:n=>{impacto=n;},demorarEscritura:p=>{demoraEscritura=p;}};
+    enviar:()=>$('vacForm').dispatchEvent(new w.Event('submit',{cancelable:true})),perfil:p=>{perfil=p;w.api.usarToken('qa-'+p.usuarioId);},fallar:e=>{error=e;},demorar:p=>{demora=p;},impacto:n=>{impacto=n;},demorarEscritura:p=>{demoraEscritura=p;}};
 }
 test('lista segura, selector, estado esperado, contador y edición',async()=>{
   const e=entorno();try{
@@ -46,13 +48,13 @@ test('lista segura, selector, estado esperado, contador y edición',async()=>{
     let botones=e.$('vacTbody').querySelectorAll('button');
     botones[0].click();await tick();
     assert.equal(e.llamadas.find(x=>x.method==='PATCH').body.estadoEsperado,'pendiente');
-    assert.equal(e.llamadas.find(x=>x.method==='PATCH').csrf,'qa-1');
+    assert.equal(e.llamadas.find(x=>x.method==='PATCH').auth,'Bearer qa-1');
     assert.equal(e.$('openBarbersBtn').textContent,'Gestionar barberos');
     botones=e.$('vacTbody').querySelectorAll('button');
     botones[2].click();e.$('vacMotivo').value='nuevo';e.enviar();e.enviar();await tick();
     const puts=e.llamadas.filter(x=>x.method==='PUT');
     assert.equal(puts.length,1);assert.equal(puts[0].body.original.estado,'aprobado');
-    assert.equal(puts[0].body.motivo,'nuevo');assert.equal(puts[0].csrf,'qa-1');
+    assert.equal(puts[0].body.motivo,'nuevo');assert.equal(puts[0].auth,'Bearer qa-1');
     e.$('vacTbody').querySelectorAll('button')[3].click();await tick();
     assert.equal(e.llamadas.find(x=>x.method==='DELETE').ifMatch,'"qa-version"');
     assert.equal(e.$('vacTbody').children.length,0);
@@ -77,7 +79,8 @@ test('sesión antigua no escribe con token de nuevo administrador',async()=>{
     e.iniciar();await tick();e.perfil({rol:'admin',usuarioId:2});
     e.$('vacTbody').querySelector('button').click();await tick();
     assert.equal(e.llamadas.filter(x=>x.method==='PATCH').length,0);
-    assert.equal(e.llamadas.filter(x=>x.url==='/api/sesion/csrf').length,1);
+    // El panel antiguo nunca envía el token de la nueva sesión.
+    assert.ok(e.llamadas.every(x=>x.auth!=='Bearer qa-2'||!x.url.startsWith(ruta)));
     assert.equal(e.$('vacTbody').children.length,0);
   }finally{e.close();}
 });
@@ -100,7 +103,7 @@ test('impacto real de la respuesta en PATCH, POST y PUT; no hay consultas de cit
     assert.match(e.$('vacAdminMensaje').textContent,/No hay citas afectadas/);
     e.$('vacTbody').querySelectorAll('button')[1].click();await tick();
     assert.doesNotMatch(e.$('vacAdminMensaje').textContent,/citas afectadas|citas? activas?/);
-    assert.ok(e.llamadas.every(x=>[ruta,ruta+'/pendientes/conteo','/api/sesion','/api/sesion/csrf','/api/admin/barberos',ruta+'/1',ruta+'/1/estado'].includes(x.url)));
+    assert.ok(e.llamadas.every(x=>[ruta,ruta+'/pendientes/conteo','/api/sesion','/api/admin/barberos',ruta+'/1',ruta+'/1/estado'].includes(x.url)));
     assert.equal(e.llamadas.filter(x=>x.method!=='GET').length,4);
   }finally{e.close();}
 });

@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
-// Credenciales en texto plano para el ejercicio local (A-03).
+// La contraseña se guarda como hash BCrypt (60 caracteres); nunca en texto plano.
 // @DynamicUpdate: al registrar un ingreso solo se escribe ultimo_ingreso, de modo que
 // no se pisa un cambio de contraseña hecho a la vez desde el panel de administración.
 @Entity
@@ -29,6 +29,7 @@ public class Usuarios {
     protected Usuarios() {
     }
 
+    // contrasena: el hash BCrypt, no el texto que escribió la persona.
     public Usuarios(String correo, String contrasena) {
         asignarCredenciales(correo, contrasena);
     }
@@ -47,9 +48,9 @@ public class Usuarios {
         this.contrasena = contrasena;
     }
 
-    // Una cuenta importada sin credenciales nunca coincide.
-    public boolean tieneContrasena(String candidata) {
-        return contrasena != null && contrasena.equals(candidata);
+    // Hash BCrypt guardado; solo lo lee el directorio de cuentas de Spring Security.
+    public String getContrasena() {
+        return contrasena;
     }
 
     public void registrarIngreso(Instant momento) {

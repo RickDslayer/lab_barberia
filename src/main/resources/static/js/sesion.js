@@ -1,3 +1,7 @@
+/* Inicio de sesión con JWT. POST /api/sesion devuelve el token; api.js lo guarda en la
+ * memoria de la pestaña y lo envía como Authorization: Bearer en cada petición.
+ * Recargar o cerrar la pestaña, o pulsar «Cerrar sesión», descarta el token.
+ */
 (() => {
   const admin = document.getElementById('adminLoginForm');
   const rol = admin ? 'admin' : 'barbero';
@@ -11,7 +15,6 @@
   const clave = form.querySelector('input[type=password]');
   const correo = form.querySelector('input[type=email]');
   const salir = document.getElementById('logoutBtn');
-  const aviso = 'barberia:sesion';
   let usuario;
   let revision = 0;
   let ocupada = false;
@@ -36,34 +39,25 @@
     if (visible) document.dispatchEvent(new CustomEvent('barberia:sesion-verificada', { detail: perfil }));
   }
 
+  // Comprueba que el token siga vigente. Un 401 significa que caducó o no es válido:
+  // se descarta y el panel vuelve al formulario de acceso.
   async function consultar() {
     if (ocupada) return;
     const solicitud = ++revision;
-    try {
-      const respuesta = await fetch('/api/sesion', { cache: 'no-store' });
-      const perfil = respuesta.ok ? await respuesta.json() : null;
-      if (solicitud === revision) aplicar(perfil);
-    } catch {
-      if (solicitud === revision) aplicar(null);
+    if (!api.tieneToken()) {
+      aplicar(null);
+      return;
     }
-  }
-
-  async function enviar(metodo, datos) {
-    const solicitud = await fetch('/api/sesion/csrf', { cache: 'no-store' });
-    if (!solicitud.ok) throw new Error('No se pudo establecer la sesión.');
-    const { headerName, token } = await solicitud.json();
-    return fetch('/api/sesion', {
-      method: metodo,
-      headers: { [headerName]: token, 'Content-Type': 'application/json' },
-      body: datos === undefined ? undefined : JSON.stringify(datos)
-    });
-  }
-
-  function avisar() {
     try {
-      localStorage.setItem(aviso, crypto.randomUUID());
+      const respuesta = await fetch('/api/sesion', { headers: api.autorizacion(), cache: 'no-store' });
+      if (solicitud !== revision) return;
+      if (respuesta.status === 401) api.olvidarToken();
+      // Sin conexión o error del servidor no se cierra la sesión: se reintenta en la próxima consulta.
+      if (respuesta.ok || respuesta.status === 401 || respuesta.status === 403) {
+        aplicar(respuesta.ok ? await respuesta.json() : null);
+      }
     } catch {
-      // La consulta periódica también detecta cambios de sesión.
+      // Sin conexión: se mantiene el panel y se reintenta más tarde.
     }
   }
 
@@ -74,15 +68,19 @@
     ocupada = entrar.disabled = true;
     mensaje.textContent = '';
     try {
-      const respuesta = await enviar('POST', {
-        correo: correo.value.trim(), contrasena: clave.value, panel: rol
+      const respuesta = await fetch('/api/sesion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ correo: correo.value.trim(), contrasena: clave.value, panel: rol })
       });
       if (respuesta.status === 401) throw new Error('Correo o contraseña incorrectos.');
       if (respuesta.status === 403) throw new Error('La cuenta no tiene acceso a este panel.');
       if (respuesta.status === 400) throw new Error('Revisa el correo y la contraseña.');
       if (!respuesta.ok) throw new Error('No se pudo iniciar sesión.');
-      aplicar(await respuesta.json());
-      avisar();
+      const sesion = await respuesta.json();
+      api.usarToken(sesion.accessToken);
+      aplicar(sesion.perfil);
     } catch (error) {
       mensaje.textContent = error.message;
     } finally {
@@ -91,28 +89,14 @@
     }
   });
 
-  salir.addEventListener('click', async () => {
+  // Sin sesión en el servidor: cerrar sesión es descartar el token de esta pestaña.
+  salir.addEventListener('click', () => {
     if (ocupada) return;
     ++revision;
-    ocupada = salir.disabled = true;
-    try {
-      const respuesta = await enviar('DELETE');
-      if (!respuesta.ok && respuesta.status !== 401) throw new Error();
-      avisar();
-      aplicar(null);
-    } catch {
-      alert('No se pudo cerrar la sesión. Intenta nuevamente.');
-    } finally {
-      ocupada = salir.disabled = false;
-    }
+    api.olvidarToken();
+    aplicar(null);
   });
 
-  window.addEventListener('storage', evento => {
-    if (evento.key === aviso) {
-      document.dispatchEvent(new Event('barberia:sesion-invalidada'));
-      consultar();
-    }
-  });
   window.addEventListener('focus', consultar);
   window.addEventListener('pageshow', evento => {
     if (evento.persisted) consultar();

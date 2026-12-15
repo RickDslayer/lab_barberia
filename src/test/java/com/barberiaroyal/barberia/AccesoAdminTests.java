@@ -17,7 +17,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -25,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -45,6 +44,10 @@ class AccesoAdminTests {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
+    @Autowired PasswordEncoder encoder;
+
+    // Hash fijo de "clave-inicial": sirve para comprobar que otra cuenta no cambió.
+    private static final String INICIAL = TokensPrueba.hash("clave-inicial");
 
     private void barberos() {
         jdbc.update("""
@@ -54,10 +57,10 @@ class AccesoAdminTests {
         jdbc.update("""
                 INSERT INTO usuarios (id, correo, contrasena, ultimo_ingreso) VALUES
                 (97102, NULL, NULL, NULL),
-                (97103, 'sin.ingreso@example.test', 'clave-inicial', NULL),
-                (97104, 'con.ingreso@example.test', 'clave-inicial', '2026-01-02 15:00:00'),
-                (97105, 'admin.accesos@example.test', 'clave-admin-1', NULL)
-                """);
+                (97103, 'sin.ingreso@example.test', ?, NULL),
+                (97104, 'con.ingreso@example.test', ?, '2026-01-02 15:00:00'),
+                (97105, 'admin.accesos@example.test', ?, NULL)
+                """, INICIAL, INICIAL, TokensPrueba.hash("clave-admin-1"));
         jdbc.update("""
                 INSERT INTO perfiles (id, nombre, rol, barbero_id, uuid_origen) VALUES
                 (97102, 'Importado', 'barbero', 97102, '7a0f1c52-9d0e-4a55-9a10-000000097102'),
@@ -68,7 +71,7 @@ class AccesoAdminTests {
     }
 
     private MockHttpServletRequestBuilder comoAdmin(MockHttpServletRequestBuilder peticion) {
-        return peticion.with(user("admin").roles("ADMIN")).with(csrf());
+        return peticion.with(user("admin").roles("ADMIN"));
     }
 
     private String cuerpo(Object datos) throws Exception {
@@ -94,9 +97,9 @@ class AccesoAdminTests {
         mvc.perform(get("/api/admin/accesos")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/accesos").with(user("barbero").roles("BARBERO")))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/barberos/97101/acceso").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/api/admin/barberos/97101/acceso").with(TokensPrueba.bearer("no.es.un-jwt"))
                         .contentType("application/json").content("{}"))
-                .andExpect(status().isForbidden()); // sin token CSRF
+                .andExpect(status().isUnauthorized()); // token inválido
     }
 
     @Test
@@ -114,15 +117,19 @@ class AccesoAdminTests {
                 SELECT u.correo, u.contrasena, p.rol, p.nombre FROM perfiles p JOIN usuarios u ON u.id = p.id
                 WHERE p.barbero_id = 97101
                 """)).containsEntry("correo", "nuevo.barbero@example.test")
-                .containsEntry("contrasena", "clave-nueva-1")
                 .containsEntry("rol", "barbero")
                 .containsEntry("nombre", "Sin Cuenta");
+        // Se guarda el hash BCrypt, nunca la contraseña escrita.
+        String guardada = jdbc.queryForObject("SELECT contrasena FROM usuarios u JOIN perfiles p ON p.id = u.id "
+                + "WHERE p.barbero_id = 97101", String.class);
+        assertThat(guardada).startsWith("$2a$").hasSize(60).doesNotContain("clave-nueva-1");
+        assertThat(encoder.matches("clave-nueva-1", guardada)).isTrue();
 
-        mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
+        mvc.perform(post("/api/sesion").contentType("application/json")
                         .content(cuerpo(Map.of("correo", "nuevo.barbero@example.test",
                                 "contrasena", "clave-nueva-1", "panel", "barbero"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.barberoId").value(97101));
+                .andExpect(jsonPath("$.perfil.barberoId").value(97101));
     }
 
     @Test
@@ -179,11 +186,17 @@ class AccesoAdminTests {
         mvc.perform(comoAdmin(put("/api/admin/barberos/97103/acceso/contrasena"))
                         .contentType("application/json").content(cuerpo(Map.of("contrasena", "clave-cambiada"))))
                 .andExpect(status().isNoContent());
-        assertThat(jdbc.queryForMap("SELECT correo, contrasena FROM usuarios WHERE id = 97103"))
-                .containsEntry("correo", "sin.ingreso@example.test")
-                .containsEntry("contrasena", "clave-cambiada");
+        var cambiada = jdbc.queryForMap("SELECT correo, contrasena FROM usuarios WHERE id = 97103");
+        assertThat(cambiada).containsEntry("correo", "sin.ingreso@example.test");
+        assertThat(encoder.matches("clave-cambiada", (String) cambiada.get("contrasena"))).isTrue();
         assertThat(jdbc.queryForObject("SELECT contrasena FROM usuarios WHERE id = 97104", String.class))
-                .isEqualTo("clave-inicial");
+                .isEqualTo(INICIAL);
+
+        // BCrypt solo usa 72 bytes: una contraseña más larga se rechaza en lugar de recortarla.
+        mvc.perform(comoAdmin(put("/api/admin/barberos/97103/acceso/contrasena"))
+                        .contentType("application/json").content(cuerpo(Map.of("contrasena", "ñ".repeat(40)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("La contraseña debe tener entre 8 y 72 caracteres."));
 
         for (long sinCuenta : new long[]{97101, 97102}) {
             mvc.perform(comoAdmin(put("/api/admin/barberos/" + sinCuenta + "/acceso/contrasena"))
@@ -196,34 +209,49 @@ class AccesoAdminTests {
     @Transactional
     void elAdministradorConservaSuSesion() throws Exception {
         barberos();
-        var inicio = mvc.perform(get("/api/sesion/csrf")).andReturn();
-        var sesion = (MockHttpSession) inicio.getRequest().getSession(false);
-        var token = json.readTree(inicio.getResponse().getContentAsString());
-        var login = mvc.perform(post("/api/sesion").session(sesion)
-                        .header(token.get("headerName").asText(), token.get("token").asText())
-                        .contentType("application/json")
-                        .content(cuerpo(Map.of("correo", "admin.accesos@example.test",
-                                "contrasena", "clave-admin-1", "panel", "admin"))))
-                .andExpect(status().isOk()).andReturn();
-        var admin = (MockHttpSession) login.getRequest().getSession(false);
+        String admin = TokensPrueba.iniciar(mvc, json, "admin.accesos@example.test", "clave-admin-1", "admin");
 
-        var csrfAdmin = json.readTree(mvc.perform(get("/api/admin/csrf").session(admin))
-                .andReturn().getResponse().getContentAsString());
-        mvc.perform(post("/api/admin/barberos/97101/acceso").session(admin)
-                        .header(csrfAdmin.get("headerName").asText(), csrfAdmin.get("token").asText())
+        mvc.perform(post("/api/admin/barberos/97101/acceso").with(TokensPrueba.bearer(admin))
                         .contentType("application/json")
                         .content(cuerpo(Map.of("correo", "alta.sesion@example.test", "contrasena", "clave-nueva-1"))))
                 .andExpect(status().isCreated());
-        mvc.perform(put("/api/admin/barberos/97101/acceso/contrasena").session(admin)
-                        .header(csrfAdmin.get("headerName").asText(), csrfAdmin.get("token").asText())
+        mvc.perform(put("/api/admin/barberos/97101/acceso/contrasena").with(TokensPrueba.bearer(admin))
                         .contentType("application/json").content(cuerpo(Map.of("contrasena", "clave-nueva-2"))))
                 .andExpect(status().isNoContent());
 
-        assertThat(admin.isInvalid()).isFalse();
-        mvc.perform(get("/api/sesion").session(admin))
+        // El token del administrador sigue siendo válido después de dar de alta otra cuenta.
+        mvc.perform(get("/api/sesion").with(TokensPrueba.bearer(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("admin"))
                 .andExpect(jsonPath("$.usuarioId").value(97105));
+        // Y el barbero entra con la contraseña nueva, no con la anterior.
+        TokensPrueba.iniciar(mvc, json, "alta.sesion@example.test", "clave-nueva-2", "barbero");
+        mvc.perform(post("/api/sesion").contentType("application/json")
+                        .content(cuerpo(Map.of("correo", "alta.sesion@example.test",
+                                "contrasena", "clave-nueva-1", "panel", "barbero"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @Transactional
+    void cifraAlArrancarLasContrasenasQueSeGuardaronEnTextoPlano(@Autowired MigracionClaves migracion)
+            throws Exception {
+        jdbc.update("INSERT INTO usuarios (id, correo, contrasena) VALUES (97106, 'antigua@example.test', 'clave-antigua')");
+        jdbc.update("INSERT INTO perfiles (id, nombre, rol) VALUES (97106, 'Admin Antiguo', 'admin')");
+        jdbc.update("INSERT INTO usuarios (id, correo, contrasena) VALUES (97107, 'ya.cifrada@example.test', ?)", INICIAL);
+
+        migracion.run(null);
+        String hash = jdbc.queryForObject("SELECT contrasena FROM usuarios WHERE id = 97106", String.class);
+        assertThat(hash).startsWith("$2").hasSize(60);
+        assertThat(encoder.matches("clave-antigua", hash)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT contrasena FROM usuarios WHERE id = 97107", String.class))
+                .isEqualTo(INICIAL);
+        // Repetirla no cambia nada: ya no quedan contraseñas en texto plano.
+        migracion.run(null);
+        assertThat(jdbc.queryForObject("SELECT contrasena FROM usuarios WHERE id = 97106", String.class))
+                .isEqualTo(hash);
+        // La cuenta sigue entrando con la misma contraseña.
+        TokensPrueba.iniciar(mvc, json, "antigua@example.test", "clave-antigua", "admin");
     }
 
     // Sin @Transactional: cada alta confirma en MySQL y compite de verdad por el bloqueo del barbero.

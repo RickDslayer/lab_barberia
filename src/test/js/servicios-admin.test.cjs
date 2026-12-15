@@ -45,10 +45,10 @@ function entorno() {
       if (f.red) throw new TypeError('sin red');
       return responder(f.status, f.data);
     }
-    if (url === '/api/sesion/csrf') return responder(200,{headerName:'X-CSRF-TOKEN',token:'sintetico'});
     assert.ok(url.startsWith('/api/admin/servicios'));
+    // Lecturas y escrituras llevan el JWT de la sesión.
+    assert.equal(options.headers.Authorization,'Bearer sintetico');
     if (method === 'GET') return responder(200,rows.map(r=>({...r})));
-    assert.equal(options.headers['X-CSRF-TOKEN'],'sintetico');
     if (method === 'POST') { rows.push({id:18,...body}); return responder(201,rows.at(-1)); }
     const id = Number(url.split('/')[4]);
     const row = rows.find(r=>r.id===id);
@@ -57,7 +57,8 @@ function entorno() {
   };
   const document={getElementById:$,dispatchEvent:event=>eventos.push(event.type)};
   const context=vm.createContext({window:{},document,fetch,TypeError,Intl,console,ICONOS:{scissors:'<svg/>'},ICONOS_SERVICIO:[{id:'scissors'}],CustomEvent:class {constructor(type){this.type=type;}},confirm:m=>{confirmaciones.push(m);return true;}});
-  vm.runInContext(script('api'),context); vm.runInContext(script('servicios-admin'),context);
+  vm.runInContext(script('api'),context); context.window.api.usarToken('sintetico');
+  vm.runInContext(script('servicios-admin'),context);
   return {$,llamadas,eventos,confirmaciones,fail:f=>fallo=f,filas:()=>rows};
 }
 const base='/api/admin/servicios';
@@ -67,7 +68,7 @@ function llenar(e,nombre='Corte nuevo') {
   e.$('servDescripcion').value=''; e.$('servActivo').checked=true;
 }
 
-test('carga, crea sin doble envío, edita por ID, cambia estado y elimina con CSRF',async()=>{
+test('carga, crea sin doble envío, edita por ID, cambia estado y elimina con el token',async()=>{
   const e=entorno(); await abrir(e); assert.equal(e.$('serviceFormSave').disabled,false);
   e.$('newServiceBtn').fire('click'); llenar(e);
   e.$('serviceForm').fire('submit'); e.$('serviceForm').fire('submit'); await tick();

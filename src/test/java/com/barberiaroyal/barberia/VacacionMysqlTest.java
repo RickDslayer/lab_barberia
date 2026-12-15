@@ -47,6 +47,7 @@ class VacacionMysqlTest {
     @Autowired PlatformTransactionManager tx;
     @Autowired Clock reloj;
     @Autowired MockMvc mvc;
+    @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
     final List<Long> ids = new ArrayList<>(), usuarios = new ArrayList<>();
     String correoA, correoB;
     LocalDate dia;
@@ -61,7 +62,7 @@ class VacacionMysqlTest {
         jdbc.update("INSERT INTO barberos(nombre) VALUES (?)", nombre);
         long id = jdbc.queryForObject("SELECT id FROM barberos WHERE nombre=?", Long.class,nombre);
         ids.add(id);
-        jdbc.update("INSERT INTO usuarios(correo,contrasena) VALUES (?,?)",correo,"qa-sintetica");
+        jdbc.update("INSERT INTO usuarios(correo,contrasena) VALUES (?,?)",correo,CLAVE_QA);
         long u = jdbc.queryForObject("SELECT id FROM usuarios WHERE correo=?",Long.class,correo);
         usuarios.add(u);
         jdbc.update("INSERT INTO perfiles(id,nombre,rol,barbero_id) VALUES (?,?,'barbero',?)",u,nombre,id);
@@ -113,58 +114,50 @@ class VacacionMysqlTest {
         servicio.solicitar(a(),rango(10,12));
         assertEquals(4,servicio.listar(a()).size());
     }
-    @Test void permisosCsrfYDatosManipulados() throws Exception {
+    // Hash BCrypt de la contraseña sintética "qa-sintetica".
+    static final String CLAVE_QA = TokensPrueba.hash("qa-sintetica");
+
+    @Test void permisosTokenYDatosManipulados() throws Exception {
         String json = """
             {"fechaInicio":"%s","fechaFin":"%s","motivo":"QA","barberoId":%d,"estado":"aprobado","creadoEn":"2000-01-01T00:00:00Z"}
             """.formatted(dia,dia,ids.getLast());
         mvc.perform(get(RUTA)).andExpect(status().isUnauthorized());
         mvc.perform(get(RUTA).with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
         mvc.perform(get(RUTA).with(user("sin-vinculo").roles("BARBERO"))).andExpect(status().isForbidden());
-        mvc.perform(post(RUTA).with(user(correoA).roles("BARBERO")).contentType("application/json").content(json)).andExpect(status().isForbidden());
-        mvc.perform(post(RUTA).with(user(correoA).roles("BARBERO")).with(csrf()).contentType("application/json").content(json))
+        mvc.perform(post(RUTA).contentType("application/json").content(json)).andExpect(status().isUnauthorized());
+        mvc.perform(post(RUTA).with(user(correoA).roles("BARBERO")).contentType("application/json").content(json))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.estado").value("pendiente")).andExpect(jsonPath("$.creadoEn").exists());
         var v=servicio.listar(a()).getFirst();
         assertTrue(servicio.listar(b()).isEmpty());
         mvc.perform(get(RUTA).with(user(correoB).roles("BARBERO"))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(delete(RUTA+"/"+v.id()).with(user(correoB).roles("BARBERO")).with(csrf())).andExpect(status().isNotFound());
-        mvc.perform(delete(RUTA+"/"+v.id()).with(user(correoA).roles("BARBERO"))).andExpect(status().isForbidden());
-        mvc.perform(post(RUTA).with(user(correoA).roles("BARBERO")).with(csrf()).contentType("application/json").content("{\"fechaInicio\":\"invalid\"}"))
+        mvc.perform(delete(RUTA+"/"+v.id()).with(user(correoB).roles("BARBERO"))).andExpect(status().isNotFound());
+        mvc.perform(delete(RUTA+"/"+v.id())).andExpect(status().isUnauthorized());
+        mvc.perform(post(RUTA).with(user(correoA).roles("BARBERO")).contentType("application/json").content("{\"fechaInicio\":\"invalid\"}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("BAD_REQUEST"));
-        mvc.perform(post(RUTA).with(user(correoA).roles("BARBERO")).with(csrf()).contentType("application/json").content("{}"))
+        mvc.perform(post(RUTA).with(user(correoA).roles("BARBERO")).contentType("application/json").content("{}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.fechaInicio").exists());
-        mvc.perform(delete(RUTA+"/"+v.id()).with(user(correoA).roles("BARBERO")).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(delete(RUTA+"/"+v.id()).with(user(correoA).roles("BARBERO"))).andExpect(status().isNoContent());
     }
     @Test void dosSesionesRealesYConflictoDePestanaAntigua() throws Exception {
-        var loginA = mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
-                .content("""
-                    {"correo":"%s","contrasena":"qa-sintetica","panel":"barbero"}
-                    """.formatted(correoA))).andExpect(status().isOk()).andReturn();
-        var loginB = mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
-                .content("""
-                    {"correo":"%s","contrasena":"qa-sintetica","panel":"barbero"}
-                    """.formatted(correoB))).andExpect(status().isOk()).andReturn();
-        var sesionA = (org.springframework.mock.web.MockHttpSession) loginA.getRequest().getSession(false);
-        var sesionB = (org.springframework.mock.web.MockHttpSession) loginB.getRequest().getSession(false);
-        assertNotNull(sesionA); assertNotNull(sesionB);
-        assertNotEquals(sesionA.getId(), sesionB.getId());
-        mvc.perform(post(RUTA).session(sesionA).with(csrf()).contentType("application/json")
+        var sesionA = TokensPrueba.bearer(TokensPrueba.iniciar(mvc, json, correoA, "qa-sintetica", "barbero"));
+        var sesionB = TokensPrueba.bearer(TokensPrueba.iniciar(mvc, json, correoB, "qa-sintetica", "barbero"));
+        mvc.perform(post(RUTA).with(sesionA).contentType("application/json")
                 .content("""
                     {"fechaInicio":"%s","fechaFin":"%s","motivo":"solo A"}
                     """.formatted(dia,dia))).andExpect(status().isCreated());
         var v=servicio.listar(a()).getFirst();
-        mvc.perform(get(RUTA).session(sesionA)).andExpect(status().isOk())
+        mvc.perform(get(RUTA).with(sesionA)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].motivo").value("solo A"));
-        mvc.perform(get(RUTA).session(sesionB)).andExpect(status().isOk())
+        mvc.perform(get(RUTA).with(sesionB)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(delete(RUTA+"/"+v.id()).session(sesionB).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(delete(RUTA+"/"+v.id()).with(sesionB)).andExpect(status().isNotFound());
         estado(v.id(),"aprobado");
-        mvc.perform(delete(RUTA+"/"+v.id()).session(sesionA).with(csrf()))
+        mvc.perform(delete(RUTA+"/"+v.id()).with(sesionA))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("CONFLICT"));
         assertEquals("aprobado",servicio.listar(a()).getFirst().estado());
-        mvc.perform(delete("/api/sesion").session(sesionA).with(csrf())).andExpect(status().isNoContent());
-        assertTrue(sesionA.isInvalid());
+        // Sin token (la pestaña cerró sesión y lo descartó) no hay acceso; la otra sesión sigue.
         mvc.perform(get(RUTA)).andExpect(status().isUnauthorized());
-        mvc.perform(get(RUTA).session(sesionB)).andExpect(status().isOk())
+        mvc.perform(get(RUTA).with(sesionB)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
     int resultado(Runnable op) {
@@ -279,23 +272,23 @@ class VacacionMysqlTest {
             ()->admin.guardar(v.id(),datos(otro,5,5,"dos","rechazado",actual))));
     }
 
-    @Test void apiAdministrativaPermisosCsrfYEstadoObsoleto() throws Exception {
+    @Test void apiAdministrativaPermisosTokenYEstadoObsoleto() throws Exception {
         long b=ids.getFirst();
         String json="{\"barberoId\":"+b+",\"fechaInicio\":\""+dia+"\",\"fechaFin\":\""+dia+"\",\"estado\":\"pendiente\"}";
         mvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
         mvc.perform(get(ADMIN).with(user(correoA).roles("BARBERO"))).andExpect(status().isForbidden());
-        mvc.perform(post(ADMIN).with(user(correoA).roles("BARBERO")).with(csrf()).contentType("application/json").content(json)).andExpect(status().isForbidden());
-        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf().useInvalidToken()).contentType("application/json").content(json)).andExpect(status().isForbidden());
-        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.barberoId").exists());
-        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content(json)).andExpect(status().isCreated()).andExpect(jsonPath("$.nombreBarbero").exists());
+        mvc.perform(post(ADMIN).with(user(correoA).roles("BARBERO")).contentType("application/json").content(json)).andExpect(status().isForbidden());
+        mvc.perform(post(ADMIN).with(TokensPrueba.bearer("no.es.un-jwt")).contentType("application/json").content(json)).andExpect(status().isUnauthorized());
+        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).contentType("application/json").content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.barberoId").exists());
+        mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).contentType("application/json").content(json)).andExpect(status().isCreated()).andExpect(jsonPath("$.nombreBarbero").exists());
         long id=servicio.listar(a()).getFirst().id();
         mvc.perform(get(ADMIN+"/pendientes/conteo").with(user("admin").roles("ADMIN"))).andExpect(status().isOk()).andExpect(jsonPath("$.pendientes").isNumber());
         String decidir="{\"estadoEsperado\":\"pendiente\",\"estado\":\"aprobado\"}";
-        mvc.perform(patch(ADMIN+"/"+id+"/estado").with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content(decidir)).andExpect(status().isOk());
-        mvc.perform(patch(ADMIN+"/"+id+"/estado").with(user("admin").roles("ADMIN")).with(csrf()).contentType("application/json").content(decidir)).andExpect(status().isConflict());
+        mvc.perform(patch(ADMIN+"/"+id+"/estado").with(user("admin").roles("ADMIN")).contentType("application/json").content(decidir)).andExpect(status().isOk());
+        mvc.perform(patch(ADMIN+"/"+id+"/estado").with(user("admin").roles("ADMIN")).contentType("application/json").content(decidir)).andExpect(status().isConflict());
         mvc.perform(get(RUTA).with(user(correoA).roles("BARBERO"))).andExpect(status().isOk()).andExpect(jsonPath("$[0].estado").value("aprobado"));
-        mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNoContent());
-        mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN"))).andExpect(status().isNoContent());
+        mvc.perform(delete(ADMIN+"/"+id).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
     }
 
     @Test void eliminarProtegeEdicionDeMismoEstado() throws Exception {
@@ -303,11 +296,11 @@ class VacacionMysqlTest {
         var corregida=admin.guardar(v.id(),datos(ids.getFirst(),1,2,"corregida","pendiente",v));
         assertNotEquals(v.version(),corregida.version());
         mvc.perform(delete(ADMIN+"/"+v.id()).param("estadoEsperado","pendiente")
-                .header("If-Match","\""+v.version()+"\"").with(user("admin").roles("ADMIN")).with(csrf()))
+                .header("If-Match","\""+v.version()+"\"").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isConflict());
         assertEquals(corregida.id(),servicio.listar(a()).getFirst().id());
         mvc.perform(delete(ADMIN+"/"+v.id()).param("estadoEsperado","pendiente")
-                .header("If-Match","\""+corregida.version()+"\"").with(user("admin").roles("ADMIN")).with(csrf()))
+                .header("If-Match","\""+corregida.version()+"\"").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isNoContent());
         assertTrue(servicio.listar(a()).isEmpty());
     }
@@ -356,25 +349,15 @@ class VacacionMysqlTest {
 
     @Test void dosSesionesRealesAdminYBarberoConSnapshotHttp() throws Exception {
         String correoAdmin=UUID.randomUUID()+"@example.test";
-        jdbc.update("INSERT INTO usuarios(correo,contrasena) VALUES (?,?)",correoAdmin,"qa-sintetica");
+        jdbc.update("INSERT INTO usuarios(correo,contrasena) VALUES (?,?)",correoAdmin,CLAVE_QA);
         long uid=jdbc.queryForObject("SELECT id FROM usuarios WHERE correo=?",Long.class,correoAdmin);
         usuarios.add(uid);
         jdbc.update("INSERT INTO perfiles(id,nombre,rol,barbero_id) VALUES (?,?,'admin',NULL)",uid,"QA administrador");
-        var loginAdmin=mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
-                .content("""
-                    {"correo":"%s","contrasena":"qa-sintetica","panel":"admin"}
-                    """.formatted(correoAdmin))).andExpect(status().isOk()).andReturn();
-        var loginBarbero=mvc.perform(post("/api/sesion").with(csrf()).contentType("application/json")
-                .content("""
-                    {"correo":"%s","contrasena":"qa-sintetica","panel":"barbero"}
-                    """.formatted(correoA))).andExpect(status().isOk()).andReturn();
-        var sesionAdmin=(org.springframework.mock.web.MockHttpSession)loginAdmin.getRequest().getSession(false);
-        var sesionBarbero=(org.springframework.mock.web.MockHttpSession)loginBarbero.getRequest().getSession(false);
-        assertNotNull(sesionAdmin); assertNotNull(sesionBarbero);
-        assertNotEquals(sesionAdmin.getId(),sesionBarbero.getId());
+        var sesionAdmin=TokensPrueba.bearer(TokensPrueba.iniciar(mvc,json,correoAdmin,"qa-sintetica","admin"));
+        var sesionBarbero=TokensPrueba.bearer(TokensPrueba.iniciar(mvc,json,correoA,"qa-sintetica","barbero"));
         var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
         var v=servicio.solicitar(a(),rango(0,0));
-        String lista=mvc.perform(get(ADMIN).session(sesionAdmin)).andExpect(status().isOk())
+        String lista=mvc.perform(get(ADMIN).with(sesionAdmin)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         com.fasterxml.jackson.databind.JsonNode original=null;
         for(var fila:mapper.readTree(lista)) if(fila.path("id").asLong()==v.id()) original=fila;
@@ -384,19 +367,17 @@ class VacacionMysqlTest {
         cuerpo.put("barberoId",ids.getFirst()); cuerpo.put("fechaInicio",dia.toString());
         cuerpo.put("fechaFin",dia.plusDays(1).toString()); cuerpo.put("estado","aprobado");
         cuerpo.put("motivo","Editada desde administración"); cuerpo.set("original",original);
-        mvc.perform(put(ADMIN+"/"+v.id()).session(sesionAdmin).with(csrf())
+        mvc.perform(put(ADMIN+"/"+v.id()).with(sesionAdmin)
                 .contentType("application/json").content(mapper.writeValueAsString(cuerpo)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("aprobado"));
-        mvc.perform(put(ADMIN+"/"+v.id()).session(sesionAdmin).with(csrf())
+        mvc.perform(put(ADMIN+"/"+v.id()).with(sesionAdmin)
                 .contentType("application/json").content(mapper.writeValueAsString(cuerpo)))
                 .andExpect(status().isConflict());
-        mvc.perform(get(RUTA).session(sesionBarbero)).andExpect(status().isOk())
+        mvc.perform(get(RUTA).with(sesionBarbero)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].motivo").value("Editada desde administración"))
                 .andExpect(jsonPath("$[0].estado").value("aprobado"));
-        mvc.perform(delete(RUTA+"/"+v.id()).session(sesionBarbero).with(csrf())).andExpect(status().isConflict());
-        mvc.perform(get(ADMIN).session(sesionBarbero)).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/sesion").session(sesionAdmin).with(csrf())).andExpect(status().isNoContent());
-        assertTrue(sesionAdmin.isInvalid());
+        mvc.perform(delete(RUTA+"/"+v.id()).with(sesionBarbero)).andExpect(status().isConflict());
+        mvc.perform(get(ADMIN).with(sesionBarbero)).andExpect(status().isForbidden());
         mvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
     }
 
@@ -441,7 +422,7 @@ class VacacionMysqlTest {
 
             var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
             String alta=mapper.writeValueAsString(datos(b,0,4,"QA motivo reservado","aprobado",null));
-            var respuesta=mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN")).with(csrf())
+            var respuesta=mvc.perform(post(ADMIN).with(user("admin").roles("ADMIN"))
                     .contentType("application/json").content(alta)).andExpect(status().isCreated())
                     .andExpect(jsonPath("$.estado").value("aprobado"))
                     .andExpect(jsonPath("$.citasAfectadas").value(2))
@@ -463,7 +444,7 @@ class VacacionMysqlTest {
                 assertFalse(candidatos.contains(b)); assertTrue(candidatos.contains(otro));
             }
 
-            mvc.perform(put(ADMIN+"/"+id).with(user("admin").roles("ADMIN")).with(csrf())
+            mvc.perform(put(ADMIN+"/"+id).with(user("admin").roles("ADMIN"))
                     .contentType("application/json").content(mapper.writeValueAsString(datos(otro,2,2,"movida","aprobado",original.conCitasAfectadas(999)))))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.citasAfectadas").value(1))
                     .andExpect(jsonPath("$.barberoId").value((int)otro))
@@ -472,10 +453,10 @@ class VacacionMysqlTest {
             var pendiente=admin.guardar(null,datos(b,0,4,null,"pendiente",null));
             assertNull(pendiente.citasAfectadas());
             String decision=mapper.writeValueAsString(new VacacionEstadoRequest("pendiente","aprobado",pendiente));
-            mvc.perform(patch(ADMIN+"/"+pendiente.id()+"/estado").with(user("admin").roles("ADMIN")).with(csrf())
+            mvc.perform(patch(ADMIN+"/"+pendiente.id()+"/estado").with(user("admin").roles("ADMIN"))
                     .contentType("application/json").content(decision))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.citasAfectadas").value(2));
-            mvc.perform(patch(ADMIN+"/"+pendiente.id()+"/estado").with(user("admin").roles("ADMIN")).with(csrf())
+            mvc.perform(patch(ADMIN+"/"+pendiente.id()+"/estado").with(user("admin").roles("ADMIN"))
                     .contentType("application/json").content(decision))
                     .andExpect(status().isConflict()).andExpect(jsonPath("$.citasAfectadas").doesNotExist());
             assertEquals(0L,admin.guardar(null,datos(b,10,10,null,"aprobado",null)).citasAfectadas());

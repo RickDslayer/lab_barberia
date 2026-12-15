@@ -21,9 +21,9 @@ function entorno() {
   w.fetch=async(url,op={})=>{
     const method=op.method||'GET', body=op.body?JSON.parse(op.body):null;
     llamadas.push({url,method,body});
-    if(url==='/api/sesion/csrf')return responder(200,{headerName:'X-CSRF-TOKEN',token:'qa'});
+    // Todas las peticiones del panel llevan el JWT de la sesión.
+    assert.equal(op.headers.Authorization,'Bearer qa');
     if(method==='GET')return responder(200,filas);
-    assert.equal(op.headers['X-CSRF-TOKEN'],'qa');
     if(method==='POST'){ const b={id:91,...body,horarios:[]}; filas.push(b);return responder(201,b); }
     const id=Number(url.split('/')[4]), b=filas.find(x=>x.id===id);
     if(url.endsWith('/horario')){
@@ -34,7 +34,9 @@ function entorno() {
     }
     Object.assign(b,body);return responder(200,b);
   };
-  for(const nombre of ['api','barberos-admin'])w.eval(readFileSync(root+'js/'+nombre+'.js','utf8'));
+  w.eval(readFileSync(root+'js/api.js','utf8'));
+  w.api.usarToken('qa');
+  w.eval(readFileSync(root+'js/barberos-admin.js','utf8'));
   const enviar=()=> $('barberForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
   return {w,d,$,llamadas,enviar,filas:()=>filas,close:()=>dom.window.close()};
 }

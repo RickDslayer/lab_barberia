@@ -53,7 +53,7 @@
             const respuesta = await fetch(
                 "/api/barbero/citas?" + parametros.toString(),
                 {
-                    credentials: "same-origin",
+                    headers: api.autorizacion(),
                     cache: "no-store"
                 }
             );
@@ -264,34 +264,16 @@
 
         try {
 
-            // 2. Obtener el token CSRF.
-            const respuestaToken = await fetch(
-                "/api/barbero/csrf",
-                {
-                    credentials: "same-origin",
-                    cache: "no-store"
-                }
-            );
-
-            if (!respuestaToken.ok) {
-                throw new Error("No se pudo obtener el token");
-            }
-
-            const csrf = await respuestaToken.json();
-
-            // 3. Enviar la solicitud de finalización.
+            // 2. Enviar la solicitud de finalización con el JWT de la sesión.
             const respuesta = await fetch(
                 "/api/barbero/citas/" + id + "/finalizacion",
                 {
                     method: "POST",
-                    credentials: "same-origin",
-                    headers: {
-                        [csrf.headerName]: csrf.token
-                    }
+                    headers: api.autorizacion()
                 }
             );
 
-            // 4. Controlar conflictos de concurrencia.
+            // 3. Controlar conflictos de concurrencia.
             if (respuesta.status === 409) {
 
                 alert(

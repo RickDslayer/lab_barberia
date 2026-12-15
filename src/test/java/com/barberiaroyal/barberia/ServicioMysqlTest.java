@@ -111,7 +111,7 @@ class ServicioMysqlTest {
     void protegeReferenciaPrincipalPorHttpYClaveForanea() throws Exception {
         comprobarBase();
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("DELETE FROM servicios WHERE id = 96001"));
-        mvc.perform(delete("/api/admin/servicios/96001").with(user("admin").roles("ADMIN")).with(csrf()))
+        mvc.perform(delete("/api/admin/servicios/96001").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.errores.id").exists());
     }
 
@@ -122,7 +122,7 @@ class ServicioMysqlTest {
         jdbc.update("INSERT INTO cita_servicios (cita_id,servicio_id,orden,precio,duracion_minutos) VALUES (96001,96003,3,1000,5)");
         assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) FROM citas WHERE servicio_id=96003", Long.class));
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("DELETE FROM servicios WHERE id=96003"));
-        mvc.perform(delete("/api/admin/servicios/96003").with(user("admin").roles("ADMIN")).with(csrf()))
+        mvc.perform(delete("/api/admin/servicios/96003").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.errores.id").exists());
     }
 

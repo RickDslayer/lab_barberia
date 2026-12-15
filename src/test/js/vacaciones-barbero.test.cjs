@@ -15,20 +15,22 @@ function entorno(){
   const respuesta=(status,data)=>({status,ok:status<400,json:async()=>JSON.parse(JSON.stringify(data))});
   w.fetch=async(url,op={})=>{
     const method=op.method||'GET';
-    llamadas.push({url,method,body:op.body&&JSON.parse(op.body)});
-    if(url==='/api/sesion/csrf')return respuesta(200,{headerName:'X-CSRF-TOKEN',token:'qa-'+perfil.usuarioId});
+    llamadas.push({url,method,body:op.body&&JSON.parse(op.body),auth:op.headers?.Authorization});
+    // Solo vale el JWT de la sesión vigente de la pestaña (qa-<usuarioId>).
+    if(op.headers?.Authorization!=='Bearer qa-'+perfil.usuarioId)return respuesta(401,{mensaje:'Token inválido'});
     if(url==='/api/sesion')return respuesta(200,perfil);
     if(fallo){const e=fallo;fallo=null;if(e.status===0)throw Error('red');return respuesta(e.status,e);}
     if(method==='GET'){if(demora){const p=demora;demora=null;return p;}return respuesta(200,filas);}
-    if(op.headers['X-CSRF-TOKEN']!=='qa-'+perfil.usuarioId)return respuesta(403,{mensaje:'CSRF inválido'});
     if(method==='POST'){filas=[...filas,{...v,...JSON.parse(op.body),id:3}];return respuesta(201,filas.at(-1));}
     if(method==='DELETE'){filas=filas.filter(x=>x.id!==Number(url.split('/').at(-1)));return respuesta(204,null);}
   };
-  for(const n of ['api','vacaciones-barbero'])w.eval(readFileSync(root+'js/'+n+'.js','utf8'));
+  w.eval(readFileSync(root+'js/api.js','utf8'));
+  w.api.usarToken('qa-'+perfil.usuarioId);
+  w.eval(readFileSync(root+'js/vacaciones-barbero.js','utf8'));
   return {w,d,$,llamadas, iniciar:()=>d.dispatchEvent(new w.CustomEvent('barberia:sesion-iniciada',{detail:perfil})),
     salir:()=>d.dispatchEvent(new w.Event('barberia:sesion-invalidada')),
     enviar:()=> $('vacForm').dispatchEvent(new w.Event('submit',{cancelable:true})),
-    falla:e=>{fallo=e;},demorar:p=>{demora=p;},perfil:p=>{perfil=p;},respuesta,
+    falla:e=>{fallo=e;},demorar:p=>{demora=p;},perfil:p=>{perfil=p;w.api.usarToken('qa-'+p.usuarioId);},respuesta,
     close:()=>w.close()};
 }
 test('carga personal, fecha civil, estado y texto seguro; retirada solo pendiente',async()=>{
@@ -77,14 +79,14 @@ test('sesión expirada durante operación borra lista',async()=>{
   }finally{e.close();}
 });
 
-test('un panel desactualizado no usa el CSRF de una nueva sesión',async()=>{
+test('un panel desactualizado no usa el token de una nueva sesión',async()=>{
   const e=entorno();try{
     e.iniciar();await tick();
     e.$('vacInicio').value='2026-12-20';e.$('vacFin').value='2026-12-27';
-    // El servidor ya tiene otro usuario; la notificación storage todavía no llegó.
+    // La pestaña ya tiene el token de otro usuario; el panel conserva el que capturó al iniciar.
     e.perfil({rol:'barbero',usuarioId:2});
     e.enviar();await tick();
-    assert.equal(e.llamadas.filter(x=>x.url==='/api/sesion/csrf').length,1);
+    assert.equal(e.llamadas.find(x=>x.method==='POST').auth,'Bearer qa-1');
     assert.equal(e.$('vacTbody').children.length,0);
     assert.equal(e.$('vacSave').disabled,true);
   }finally{e.close();}

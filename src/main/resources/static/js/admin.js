@@ -37,8 +37,10 @@ async function cargarCitas(grupo = "todas", pagina = 1) {
         parametros.set("fecha", fecha);
     }
 
+    // El JWT de la sesión va en la cabecera Authorization (api.autorizacion).
     const respuesta = await fetch(
-        "/api/admin/citas?" + parametros.toString()
+        "/api/admin/citas?" + parametros.toString(),
+        { headers: api.autorizacion(), cache: "no-store" }
     );
 
     if (!respuesta.ok) {
@@ -239,26 +241,12 @@ async function cancelarCita(id, boton) {
 
     try {
 
-        // Solicitamos el token CSRF.
-        const respuestaToken = await fetch("/api/admin/csrf");
-
-        if (!respuestaToken.ok) {
-
-            alert("No se pudo obtener el token de seguridad");
-
-            return;
-        }
-
-        const csrf = await respuestaToken.json();
-
-        // Enviamos la petición para cancelar la cita.
+        // Enviamos la petición para cancelar la cita con el JWT de la sesión.
         const respuesta = await fetch(
             "/api/admin/citas/" + id + "/cancelacion",
             {
                 method: "POST",
-                headers: {
-                    [csrf.headerName]: csrf.token
-                }
+                headers: api.autorizacion()
             }
         );
 
