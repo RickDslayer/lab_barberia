@@ -1,4 +1,6 @@
 package com.barberiaroyal.barberia.controller;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.barberiaroyal.barberia.dto.servicio.ServicioActivoRequest;
 import com.barberiaroyal.barberia.dto.servicio.ServicioDTO;
 import com.barberiaroyal.barberia.dto.servicio.ServicioResponse;
@@ -9,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 import java.util.List;
 
+@Tag(name = "Admin · Servicios", description = "Catálogo completo de servicios.")
 @RestController
 @RequestMapping("/api/admin/servicios")
 public class ServicioController {

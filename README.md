@@ -73,6 +73,14 @@ La sesión no se guarda en el servidor: se usa un JWT firmado con HS256, igual q
 
 Sin cookie de sesión no hace falta CSRF: los endpoints `.../csrf` ya no existen. Donde `ISSUE-13.md` a `ISSUE-18.md` mencionan CSRF o la sesión HTTP, ahora se usa el token Bearer: sin token o con un token inválido la respuesta es 401, y con un rol que no corresponde, 403.
 
+## Documentación de la API (Swagger)
+
+Con el perfil `local`, abre http://localhost:8080/swagger-ui.html (la especificación OpenAPI en JSON está en `/v3/api-docs`). Los endpoints aparecen agrupados en Público, Sesión, Admin y Barbero; los que exigen token llevan candado.
+
+Para probar una ruta protegida: ejecuta `POST /api/sesion` desde Swagger con una cuenta del panel correspondiente, copia el `accessToken` de la respuesta, pulsa **Authorize** y pégalo sin el prefijo `Bearer`.
+
+Fuera del perfil `local`, Swagger está apagado y esas rutas responden 404. Para publicarlo en otro entorno, define `BARBERIA_SWAGGER=true`. La configuración está en `config/ConfiguracionOpenApi.java` y en las propiedades `springdoc.*` de `application.properties`.
+
 ## Arranque sin servicios externos (A-06)
 
 La aplicación solo necesita Spring Boot y el MySQL local: Node, `data/citas.json` y Supabase ya no participan en el arranque. Las pantallas consumen únicamente rutas `/api/...` del mismo servidor; `TransicionTests` lo comprueba sobre los archivos estáticos. Las fuentes de Google se cargan sin bloquear el render y, sin Internet, se usan las fuentes de reserva definidas en `css/styles.css`.

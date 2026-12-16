@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.barberiaroyal.barberia.dto.vacacion.*;
 import com.barberiaroyal.barberia.exception.ErroresApi;
 import com.barberiaroyal.barberia.exception.VacacionInvalidaException;
@@ -9,6 +11,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Admin · Vacaciones", description = "Solicitudes de vacaciones de todos los barberos.")
 @RestController
 @RequestMapping("/api/admin/vacaciones")
 public class VacacionAdminController {

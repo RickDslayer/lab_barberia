@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.barberiaroyal.barberia.service.AgendaPropiaService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -11,6 +13,7 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.util.Map;
 
+@Tag(name = "Barbero · Citas", description = "Agenda propia del barbero autenticado.")
 @RestController
 @RequestMapping("/api/barbero/citas")
 public class AgendaPropiaController {

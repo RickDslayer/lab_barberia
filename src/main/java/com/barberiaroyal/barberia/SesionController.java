@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -18,6 +20,7 @@ import com.barberiaroyal.barberia.service.SesionService;
  * GET devuelve el perfil del token recibido. No hay sesión en el servidor: para cerrar
  * la sesión, el navegador descarta el token (que caduca solo al cumplir su vigencia).
  */
+@Tag(name = "Sesión", description = "Inicio de sesión (emite el JWT) y perfil del token.")
 @RestController
 @RequestMapping("/api/sesion")
 class SesionController {

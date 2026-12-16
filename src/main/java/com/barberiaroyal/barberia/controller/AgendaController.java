@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.barberiaroyal.barberia.dto.cita.ReprogramacionRequest;
 import com.barberiaroyal.barberia.service.AgendaConsultaService;
 import com.barberiaroyal.barberia.service.CitaAdminService;
@@ -17,6 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "Admin · Citas", description = "Agenda general, cancelación y reprogramación.")
 @RestController
 public class AgendaController {
 
