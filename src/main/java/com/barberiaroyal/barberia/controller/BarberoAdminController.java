@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.barberiaroyal.barberia.dto.barbero.*;
 import com.barberiaroyal.barberia.service.BarberoAdminService;
 import com.barberiaroyal.barberia.service.HorarioService;
@@ -8,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
+@Tag(name = "Admin · Barberos", description = "Barberos y sus jornadas semanales.")
 @RestController
 @RequestMapping("/api/admin/barberos")
 public class BarberoAdminController {

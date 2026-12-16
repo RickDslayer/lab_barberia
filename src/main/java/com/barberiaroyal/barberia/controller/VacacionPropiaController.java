@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.barberiaroyal.barberia.dto.vacacion.VacacionRequest;
 import com.barberiaroyal.barberia.dto.vacacion.VacacionResponse;
 import com.barberiaroyal.barberia.exception.ErroresApi;
@@ -12,6 +14,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Barbero · Vacaciones", description = "Vacaciones propias del barbero autenticado.")
 @RestController
 @RequestMapping("/api/barbero/vacaciones")
 public class VacacionPropiaController {

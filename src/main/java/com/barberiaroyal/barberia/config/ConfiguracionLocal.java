@@ -120,6 +120,11 @@ public class ConfiguracionLocal {
                         .requestMatchers("/", "/index.html", "/admin.html", "/barbero.html",
                                 "/css/**", "/img/**", "/js/**", "/error", "/api/publico/**").permitAll()
 
+                        // Swagger UI y la especificación OpenAPI. Solo existen si springdoc está
+                        // habilitado (perfil local); en los demás perfiles responden 404.
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs/**").permitAll()
+
                         // Inicio de sesión (emite el JWT) y consulta de la identidad (requiere el JWT).
                         .requestMatchers(HttpMethod.POST, "/api/sesion").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/sesion").authenticated()

@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.barberiaroyal.barberia.service.DisponibilidadService;
 import com.barberiaroyal.barberia.service.DisponibilidadService.Franja;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -13,6 +15,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
+@Tag(name = "Público", description = "Calendario y franjas libres para reservar.")
 @RestController
 public class DisponibilidadController {
 

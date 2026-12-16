@@ -1,5 +1,7 @@
 package com.barberiaroyal.barberia.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
 
 import com.barberiaroyal.barberia.service.AccesoAdminService;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 // A-05: alta, enlace y cambio de contraseña de las cuentas de los barberos.
+@Tag(name = "Admin · Accesos", description = "Cuentas de acceso de los barberos.")
 @RestController
 @RequestMapping("/api/admin")
 public class AccesoAdminController {
